@@ -238,7 +238,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
     const id = setTimeout(() => { saveProject({ id: projectId, title: plan.title || script.slice(0, 40), script, direction, batch:partial?batch??undefined:undefined, plan, updatedAt: Date.now() }); setProjects(listProjects()); }, 800);
     return () => clearTimeout(id);
   }, [plan, script, direction, projectId, batch, partial]);
-  const openProject = (p: SavedProject) => { if(busy)return; setBatch(p.batch??null); if(!experimental3D&&p.plan.engine==='3d'){setNote('Projeto 3D preservado no laboratório experimental.');return;} setDirection(normalizeDirection(p.direction??p.plan.direction)); setAi3dClip(null); setEngine3dMode('classic'); setPlaying(false); trackRef.current = null; setTrackName(''); setProjectId(p.id); setScript(p.script); setAspect(p.plan.aspect); setPlan(p.plan); setEngine(p.plan.engine ?? '2d'); seek(0); setLibrary(false); };
+  const openProject = (p: SavedProject) => { if(busy)return; if(!experimental3D&&p.plan.engine==='3d'){setNote('Projeto 3D preservado no laboratório experimental.');return;} setBatch(p.batch??null); if(p.batch)setMode('creative'); setDirection(normalizeDirection(p.direction??p.plan.direction)); setAi3dClip(null); setEngine3dMode('classic'); setPlaying(false); trackRef.current = null; setTrackName(''); setProjectId(p.id); setScript(p.script); setAspect(p.plan.aspect); setPlan(p.plan); setEngine(p.plan.engine ?? '2d'); seek(0); setLibrary(false); };
   const newProject = () => { if(busy)return; setBatch(null); setDirection(DEFAULT_DIRECTION); setAi3dClip(null); setEngine3dMode('advanced'); setPlaying(false); trackRef.current = null; setTrackName(''); setProjectId(`p${Date.now().toString(36)}`); setScript(''); setPlan({ title: 'Novo projeto', aspect, scenes: [] }); setLibrary(false); };
 
   const transcribe = async (blob: Blob, name: string) => {
@@ -443,10 +443,11 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
       document.getElementById('ex-script')?.focus();
       return;
     }
-    if(generationLock.current)return;
+    if(generationLock.current||busy||recording!==null)return;
     generationLock.current=true;
-    unlockAudio(); setBusy(true); setNote(''); setPlaying(false);
+    setBusy(true); setNote(''); setPlaying(false);
     try {
+      unlockAudio();
       const {data: sessionData,error: sessionError}=await supabase.auth.getSession();
       if(sessionError||!sessionData.session?.access_token){
         setNote('Entre com sua conta Google para solicitar direção do Gemini.');
