@@ -114,13 +114,13 @@ async function askGemini(
   prompt: string, onProblem?: (reason: ProviderProblem, diagnostic?:GeminiErrorDiagnostic) => void,
   responseSchema?:Record<string,unknown>,
   modelChoice:GeminiModelChoice='default', forceHigh=false,
-  images:readonly string[]=[]
+  images:readonly string[]=[],timeoutMs=60000
 ): Promise<string | null> {
   const model = resolveGeminiModel(modelChoice);
   const key = process.env.GEMINI_API_KEY;
   if (!key){onProblem?.('not_configured');return null;}
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 60000);
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -251,7 +251,7 @@ export function editorialGeminiModel():EditorialGeminiModel {
 export async function askGeminiForEditorial(prompt:string): Promise<{text:string|null;problem:ProviderProblem;model:string;thinkingLevel:'high'}> {
   let problem:ProviderProblem='invalid_response';
   const model=editorialGeminiModel();
-  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true);
+  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true,[],120000);
   return {text,problem,model,thinkingLevel:'high' as const};
 }
 
@@ -260,6 +260,6 @@ export async function askGeminiForEditorialReview(prompt:string,images:readonly 
  if(process.env.ENABLE_GEMINI_EDITORIAL_REVIEW!=='true')throw new Error('Revisão Gemini desativada pelo administrador.');
  if(images.length!==3||images.some(s=>s.length>180000||!/^\/9j\/[A-Za-z0-9+/=]+$/.test(s)))throw new Error('Quadros JPEG inválidos.');
  let problem:ProviderProblem='invalid_response';
- const text=await askGemini(prompt,reason=>{problem=reason;},undefined,editorialGeminiModel(),true,images);
+ const text=await askGemini(prompt,reason=>{problem=reason;},undefined,editorialGeminiModel(),true,images,120000);
  return {text,problem};
 }
