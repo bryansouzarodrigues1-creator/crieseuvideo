@@ -1,0 +1,156 @@
+{
+  "mode": "LIVE (Gemini real)",
+  "status": "exported",
+  "review": "rejected",
+  "reviewIssues": [
+    "s3: \"banco\" fica entre a câmera e \"caminhao\" e tapa a vista.",
+    "s6: \"caminhao\" fica entre a câmera e \"banco\" e tapa a vista.",
+    "s3: \"malote\" está atrás de outro objeto neste plano.",
+    "s4: \"malote\" está atrás de outro objeto neste plano.",
+    "s4: \"cofre\" está atrás de outro objeto neste plano.",
+    "s6: \"moeda\" está atrás de outro objeto neste plano."
+  ],
+  "reviewReason": "\"caminhao\" não pode andar de lado: vire o veículo (turn) antes de dirigir. Cena original preservada.",
+  "aiCalls": 6,
+  "budget": {
+    "calls": 6,
+    "costUsd": 0
+  },
+  "providers": [
+    {
+      "target": "gemini",
+      "model": "gemini-3.6-flash",
+      "ok": false,
+      "problem": "quota",
+      "status": 429,
+      "attempt": 1,
+      "latencyMs": 74
+    },
+    {
+      "target": "gemini-lite",
+      "model": "gemini-3.5-flash-lite",
+      "ok": true,
+      "attempt": 1,
+      "latencyMs": 13077
+    },
+    {
+      "target": "gemini",
+      "model": "gemini-3.6-flash",
+      "ok": false,
+      "problem": "cooling_down",
+      "attempt": 0
+    },
+    {
+      "target": "gemini-lite",
+      "model": "gemini-3.5-flash-lite",
+      "ok": true,
+      "attempt": 1,
+      "latencyMs": 14482
+    },
+    {
+      "target": "gemini",
+      "model": "gemini-3.6-flash",
+      "ok": false,
+      "problem": "cooling_down",
+      "attempt": 0
+    },
+    {
+      "target": "gemini-lite",
+      "model": "gemini-3.5-flash-lite",
+      "ok": true,
+      "attempt": 1,
+      "latencyMs": 9761
+    },
+    {
+      "target": "gemini",
+      "model": "gemini-3.6-flash",
+      "ok": false,
+      "problem": "cooling_down",
+      "attempt": 0
+    },
+    {
+      "target": "gemini-lite",
+      "model": "gemini-3.5-flash-lite",
+      "ok": true,
+      "attempt": 1,
+      "latencyMs": 19207
+    },
+    {
+      "target": "gemini",
+      "model": "gemini-3.6-flash",
+      "ok": false,
+      "problem": "cooling_down",
+      "attempt": 0
+    },
+    {
+      "target": "gemini-lite",
+      "model": "gemini-3.5-flash-lite",
+      "ok": true,
+      "attempt": 1,
+      "latencyMs": 20116
+    }
+  ],
+  "stages": [
+    "plan: direção pelo modelo (+0s)",
+    "plan: bloco 1/2 (s1, s2, s3) (+0s)",
+    "plan: bloco 2/2 (s4, s5, s6) (+28s)",
+    "render: quadros reais do motor (+57s)",
+    "review: revisão visual (+58s)",
+    "export: MP4 (+78s)"
+  ],
+  "blocksCheckpointed": [
+    1,
+    2
+  ],
+  "seconds": 45,
+  "sentences": [
+    "Todo dia, um carro-forte sai da central carregado de dinheiro.",
+    "Ele atravessa a cidade e chega até a porta do banco.",
+    "A porta de trás se abre e os malotes são descarregados.",
+    "O dinheiro entra no banco e é guardado dentro do cofre gigante.",
+    "O gerente gira o volante e fecha a porta do cofre.",
+    "No fim do dia, tudo está seguro até a próxima entrega."
+  ],
+  "nodes": 6,
+  "warnings": [],
+  "motionMeanAbsDiff": 19.87,
+  "video": {
+    "ext": "mp4",
+    "frames": 540,
+    "fps": 12,
+    "bytes": 1997718
+  },
+  "pageErrors": [],
+  "castUsed": [
+    "chao:mesh",
+    "banco:bank-building-v1",
+    "caminhao:armored-truck-v1",
+    "malote:money-bag-v1",
+    "cofre:giant-safe-v1",
+    "moeda:giant-coin-v1"
+  ],
+  "verbs": [
+    [
+      "drive(caminhao)"
+    ],
+    [
+      "drive(caminhao)"
+    ],
+    [
+      "open(caminhao/porta_traseira)",
+      "move(malote)"
+    ],
+    [
+      "drive(caminhao)",
+      "move(malote)"
+    ],
+    [
+      "spin(cofre/volante)",
+      "close(cofre/porta)"
+    ],
+    [
+      "roll(moeda)"
+    ]
+  ],
+  "wallSeconds": 131
+}

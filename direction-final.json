@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "background": "#BFD8E6",
+  "mood": "day",
+  "cast": [
+    {
+      "id": "chao",
+      "kind": "mesh",
+      "position": [
+        0,
+        -0.1,
+        0
+      ],
+      "color": "#C9D6DF",
+      "geometry": {
+        "shape": "box",
+        "size": [
+          60,
+          0.2,
+          60
+        ]
+      }
+    },
+    {
+      "id": "banco",
+      "kind": "model",
+      "position": [
+        0,
+        0,
+        -8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "assetId": "bank-building-v1"
+    },
+    {
+      "id": "caminhao",
+      "kind": "model",
+      "position": [
+        0,
+        0,
+        6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "assetId": "armored-truck-v1"
+    },
+    {
+      "id": "malote",
+      "kind": "model",
+      "position": [
+        0,
+        0,
+        -3.2
+      ],
+      "assetId": "money-bag-v1"
+    },
+    {
+      "id": "cofre",
+      "kind": "model",
+      "position": [
+        0,
+        0,
+        -7.2
+      ],
+      "assetId": "giant-safe-v1"
+    },
+    {
+      "id": "moeda",
+      "kind": "model",
+      "position": [
+        -3,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        1.57,
+        0
+      ],
+      "assetId": "giant-coin-v1"
+    }
+  ],
+  "scenes": [
+    {
+      "sourceId": "s1",
+      "shot": {
+        "subjects": [
+          "caminhao"
+        ],
+        "azimuth": 0.3,
+        "endAzimuth": 0.1,
+        "elevation": 0.15,
+        "distance": 1.3
+      },
+      "verbs": [
+        {
+          "do": "drive",
+          "node": "caminhao",
+          "by": [
+            0,
+            0,
+            -4
+          ],
+          "wheels": [
+            "roda_1",
+            "roda_2",
+            "roda_3",
+            "roda_4",
+            "roda_5",
+            "roda_6"
+          ],
+          "wheelRadius": 0.42,
+          "at": [
+            0.1,
+            0.9
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s2",
+      "shot": {
+        "subjects": [
+          "caminhao"
+        ],
+        "azimuth": 0.2,
+        "elevation": 0.15,
+        "distance": 1.2
+      },
+      "verbs": [
+        {
+          "do": "drive",
+          "node": "caminhao",
+          "by": [
+            0,
+            0,
+            -3
+          ],
+          "wheels": [
+            "roda_1",
+            "roda_2",
+            "roda_3",
+            "roda_4",
+            "roda_5",
+            "roda_6"
+          ],
+          "wheelRadius": 0.42,
+          "at": [
+            0.1,
+            0.9
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s3",
+      "shot": {
+        "subjects": [
+          "caminhao",
+          "malote"
+        ],
+        "azimuth": 3.1,
+        "elevation": 0.15,
+        "distance": 1.1
+      },
+      "verbs": [
+        {
+          "do": "open",
+          "node": "caminhao",
+          "part": "porta_traseira",
+          "axis": "y",
+          "angle": 2.09,
+          "at": [
+            0,
+            0.5
+          ]
+        },
+        {
+          "do": "move",
+          "node": "malote",
+          "by": [
+            0,
+            0,
+            1
+          ],
+          "at": [
+            0.5,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s4",
+      "shot": {
+        "subjects": [
+          "malote",
+          "cofre"
+        ],
+        "azimuth": 0,
+        "endAzimuth": 0,
+        "elevation": 0.15,
+        "distance": 1.3
+      },
+      "verbs": [
+        {
+          "do": "drive",
+          "node": "caminhao",
+          "by": [
+            0,
+            0,
+            6
+          ],
+          "wheels": [
+            "roda_1",
+            "roda_2",
+            "roda_3",
+            "roda_4",
+            "roda_5",
+            "roda_6"
+          ],
+          "wheelRadius": 0.42,
+          "at": [
+            0,
+            0.3
+          ]
+        },
+        {
+          "do": "move",
+          "node": "malote",
+          "to": [
+            0,
+            0.28,
+            -7.2
+          ],
+          "at": [
+            0.3,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s5",
+      "shot": {
+        "subjects": [
+          "cofre"
+        ],
+        "azimuth": 0,
+        "elevation": 0.15,
+        "distance": 1.2
+      },
+      "verbs": [
+        {
+          "do": "spin",
+          "node": "cofre",
+          "part": "volante",
+          "axis": "z",
+          "turns": 2,
+          "at": [
+            0,
+            0.4
+          ]
+        },
+        {
+          "do": "close",
+          "node": "cofre",
+          "part": "porta",
+          "axis": "y",
+          "at": [
+            0.4,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s6",
+      "shot": {
+        "subjects": [
+          "banco",
+          "moeda"
+        ],
+        "azimuth": -0.3,
+        "endAzimuth": 0.3,
+        "elevation": 0.18,
+        "distance": 1.5
+      },
+      "verbs": [
+        {
+          "do": "roll",
+          "node": "moeda",
+          "dx": 2,
+          "radius": 0.5,
+          "centerY": 0.5,
+          "at": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}
