@@ -1,0 +1,60 @@
+name: Engine proposal (Gemini proposes, tests decide, a human merges)
+# Manual only. Gemini suggests exact-match edits to the engine (allowlist in proposal/guard.ts); this job applies them on a
+# throw-away branch, runs type-check + the whole test suite and opens a DRAFT pull request. It never pushes to main/the
+# integration branch, never merges, and the strict normalizer / router / server / workflows / deps are not editable.
+on:
+  workflow_dispatch:
+    inputs:
+      goal:
+        description: "O que o motor deve passar a fazer (20 a 1500 caracteres)"
+        required: true
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: engine-proposal
+  cancel-in-progress: false
+jobs:
+  propose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Gemini writes the proposal (max 4 calls)
+        env:
+          GOAL: ${{ github.event.inputs.goal }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AI_CHAIN: gemini,gemini-lite
+          AI_VIDEO_MAX_CALLS: "4"
+        run: bunx tsx scripts/engine-proposal.mts
+      - name: Type-check and run the whole suite on the proposal
+        id: tests
+        run: |
+          git restore src/routeTree.gen.ts 2>/dev/null || true
+          set +e
+          bunx tsc --noEmit -p . 2>&1 | grep -v "src/routes/" > tsc.txt
+          bunx vitest run src > vitest.txt 2>&1
+          code=$?
+          tail -8 vitest.txt
+          echo "status=$([ $code -eq 0 ] && echo green || echo red)" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Open a DRAFT pull request (never merged by this job)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="gemini/engine-proposal-${GITHUB_RUN_ID}"
+          git config user.name "gemini-proposal-bot"
+          git config user.email "gemini-proposal-bot@users.noreply.github.com"
+          git checkout -b "$branch"
+          rm -f tsc.txt vitest.txt
+          git add -A src scripts/glb proposal-summary.md
+          git commit -m "Gemini engine proposal (draft, needs human review)"
+          git push origin "$branch"
+          status="${{ steps.tests.outputs.status }}"
+          gh pr create --draft --base "${{ github.ref_name }}" --head "$branch" \
+            --title "Gemini proposal: ${GOAL_TITLE:-engine change} [tests: $status]" \
+            --body "$(cat proposal-summary.md)
+
+          Tests (tsc + vitest, whole suite): **$status**. Review the diff yourself; this PR was generated automatically and is never merged by automation."

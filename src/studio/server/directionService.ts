@@ -89,7 +89,7 @@ export function budgetFor(key: string, env: Env, now = Date.now()): Budget {
 /** Daily counters and provider pauses outlive a single request, otherwise a free-tier cap would reset on every call. */
 const quota = memoryQuota(),
   cooldowns = new Map<string, number>();
-const routerFor = (env: Env, budget: Budget, fetch?: FetchLike, events?: AiEvent[]) => {
+export const routerFor = (env: Env, budget: Budget, fetch?: FetchLike, events?: AiEvent[]) => {
   const { chain, allowPaid, requireVerifiedFree } = targetsFromEnv(env);
   return createRouter({
     chain,
