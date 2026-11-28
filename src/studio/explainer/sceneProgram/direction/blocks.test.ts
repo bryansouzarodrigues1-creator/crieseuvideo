@@ -90,13 +90,18 @@ describe("planning in blocks", () => {
     if (second.status === "complete") expect(second.scene.direction.scenes).toHaveLength(4);
   });
 
-  it("rejects a block that changes the cast already defined, quoting the reason back to the model", async () => {
+  it("keeps the cast already defined by construction: a model that re-sends it changed (or only sends new items) neither fails nor alters it", async () => {
     const moved = { ...block2, cast: [CHAO, { ...CAMINHAO, position: [9, 0, 9] }, COFRE, MALOTE] };
-    const t = rig([gem(block1), gem(moved), gem(block2)]);
+    const t = rig([gem(block1), gem(moved)]);
     const r = await planInBlocks({ router: t.router, sources, blockSize: 2 });
     expect(r.status).toBe("complete");
-    expect(t.calls).toHaveLength(3);
-    expect(t.prompt(2)).toMatch(/não pode mudar: "caminhao"/);
+    expect(t.calls).toHaveLength(2);
+    if (r.status === "complete") expect(r.scene.direction.cast.find((m) => m.id === "caminhao")!.position).toEqual([-3, 0, -18]);
+    expect(t.prompt(1)).toMatch(/SOMENTE os itens NOVOS/);
+    const onlyNew = { ...block2, cast: [] };
+    const u = rig([gem(block1), gem(onlyNew)]);
+    const r2 = await planInBlocks({ router: u.router, sources, blockSize: 2 });
+    expect(r2.status).toBe("complete");
   });
 
   it("rejects a block with the wrong number of scenes", async () => {
