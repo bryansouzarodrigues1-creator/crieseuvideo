@@ -28,8 +28,15 @@ describe("framingProblems", () => {
   it("accepts a safe whose door faces the camera", () => {
     expect(problems(make(0.2))).toEqual([]);
   });
-  it("flags a safe turned away from the camera and says how to fix it", () => {
-    const p = problems(make(Math.PI));
+  it("the engine itself turns the camera to a safe that faces away, and says so", () => {
+    const { program, report } = compileDirectionDetailed(make(Math.PI), sources);
+    expect(report.warnings.join(" ")).toMatch(/cofre.*de costas.*o motor girou o azimute/);
+    expect(Math.abs(Math.sin(program.shots[0].azimuth - Math.PI)) ).toBeLessThan(0.3);
+    expect(framingProblems(program, sources)).toEqual([]);
+  });
+  it("flags a safe turned away from the camera and says how to fix it (program forced back)", () => {
+    const { program } = compileDirectionDetailed(make(Math.PI), sources);
+    const p = framingProblems({ ...program, shots: [{ ...program.shots[0], azimuth: 0.2, endAzimuth: 0.2 }] }, sources);
     expect(p).toHaveLength(1);
     expect(p[0]).toMatch(/de costas/);
     expect(p[0]).toMatch(/rotation \[0, 0.2, 0\]/);
@@ -90,8 +97,11 @@ describe("cuts and mood", () => {
       base([{ from: 0.5, subjects: ["cofre"], azimuth: 3.1, elevation: 0.1, distance: 1.3 }]),
       sources,
     );
-    const p = framingProblems(compileDirectionDetailed(d, sources).program, sources);
-    expect(p.join(" ")).toMatch(/cofre.*de costas/);
+    const { program, report } = compileDirectionDetailed(d, sources);
+    expect(report.warnings.join(" ")).toMatch(/cofre.*de costas/); // the engine already corrected the cut's camera
+    const cutAz = program.shots[0].cuts![0].azimuth;
+    expect(Math.abs(Math.sin(cutAz))).toBeLessThan(0.45); // looks at the door (yaw 0.2), not at the back (3.1)
+    expect(framingProblems(program, sources)).toEqual([]);
   });
 });
 

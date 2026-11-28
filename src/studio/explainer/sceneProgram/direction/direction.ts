@@ -13,6 +13,7 @@
  * Output goes through normalizeSceneProgram, which stays the only security boundary.
  * The shape is plain JSON on purpose: an LLM can write it instead of raw tracks.
  */
+import { autoFrame } from './autoFrame';
 import { normalizeSceneProgram, SceneProgramError, type Mood, type ProgramSource, type SceneProgram, type Vec3 } from '../score';
 import { EMOTIONS, POSE_NAMES, faceFor, handTargets, type Emotion, type PoseName } from './poses';
 import { DirectionError } from './errors';
@@ -241,14 +242,16 @@ export function compileDirectionDetailed(direction: Direction, sources: ProgramS
   // The engine accepts at most 60 checks: keep the ones with the largest promised movement.
   const motionChecks = [...checks].sort((x, y) => y.threshold - x.threshold).slice(0, 60).map((c) => ({ ...c, kind: 'change' as const }));
   try {
-    const program = normalizeSceneProgram({
+    const normalized = normalizeSceneProgram({
       version: 1, background: choreo?.background ?? direction.background, ...(direction.mood ? { mood: direction.mood } : {}), nodes,
       tracks: [...(choreo?.tracks ?? []), ...[...tracks.values()].map(({ current: _c, lastOrder: _l, ...t }) => t)],
       shots, contacts: choreo?.contacts ?? [], motionChecks,
     }, sources);
+    const framed = autoFrame(normalized, sources);
+    const program = framed.program;
     const keys = program.tracks.reduce((n, t) => n + t.keys.length, 0);
     return { program, report: {
-      seconds: choreo?.seconds ?? sources.map((src) => src.duration ?? 0), climb: choreo?.climb, warnings: choreo?.warnings ?? [],
+      seconds: choreo?.seconds ?? sources.map((src) => src.duration ?? 0), climb: choreo?.climb, warnings: [...(choreo?.warnings ?? []), ...framed.notes],
       trackKeys: keys, nodes: program.nodes.length, contacts: program.contacts.length,
     } };
   } catch (error) {
