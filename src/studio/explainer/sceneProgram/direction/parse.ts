@@ -114,6 +114,11 @@ export function parseDirection(raw: unknown, sources: ProgramSource[]): Directio
     typeof v === "number" && Number.isFinite(v) && v >= min && v <= max
       ? v
       : fail(`${what} precisa ser um número entre ${min} e ${max}.`);
+  /** Camera numbers are harmless: a finite number out of range is brought into range (a model often writes 0.9 for 1). */
+  const cam = (v: unknown, what: string, min: number, max: number): number => {
+    if (typeof v !== "number" || !Number.isFinite(v)) return fail(`${what} precisa ser um número.`);
+    return Math.round(Math.max(min, Math.min(max, v)) * 1000) / 1000;
+  };
   if (r.mood !== undefined && !(MOODS as readonly unknown[]).includes(r.mood))
     fail(`mood precisa ser um destes: ${MOODS.join(", ")}.`);
   const strictShot = (s: any, where: string, ids: { has(id: string): boolean }, extra: string[] = []) => {
@@ -133,12 +138,12 @@ export function parseDirection(raw: unknown, sources: ProgramSource[]): Directio
       for (const id of s.subjects) if (!ids.has(id)) fail(`${where} cita "${id}", que não está no elenco.`);
     return {
       subjects: s.subjects as string[],
-      azimuth: num(s.azimuth, `${where}.azimuth`, -Math.PI * 2, Math.PI * 2),
+      azimuth: cam(s.azimuth, `${where}.azimuth`, -Math.PI * 2, Math.PI * 2),
       ...(s.endAzimuth !== undefined && s.endAzimuth !== null
-        ? { endAzimuth: num(s.endAzimuth, `${where}.endAzimuth`, -Math.PI * 2, Math.PI * 2) }
+        ? { endAzimuth: cam(s.endAzimuth, `${where}.endAzimuth`, -Math.PI * 2, Math.PI * 2) }
         : {}),
-      elevation: num(s.elevation, `${where}.elevation`, -0.35, 1.1),
-      distance: num(s.distance, `${where}.distance`, 1, 2.5),
+      elevation: cam(s.elevation, `${where}.elevation`, -0.35, 1.1),
+      distance: cam(s.distance, `${where}.distance`, 1, 2.5),
     };
   };
   const scenes = r.scenes.map((sc: any, i: number) => {
@@ -147,7 +152,7 @@ export function parseDirection(raw: unknown, sources: ProgramSource[]): Directio
     if (rawCuts !== undefined && (!Array.isArray(rawCuts) || rawCuts.length > 4))
       fail(`scenes[${i}].shot.cuts precisa ser uma lista de até 4 cortes.`);
     const cuts = (rawCuts ?? []).map((c: any, k: number) => ({
-      from: num(c?.from, `scenes[${i}].shot.cuts[${k}].from`, 0.1, 0.9),
+      from: cam(c?.from, `scenes[${i}].shot.cuts[${k}].from`, 0.1, 0.9),
       ...strictShot(c, `scenes[${i}].shot.cuts[${k}]`, cast, ["from"]),
     }));
     cuts.forEach((c: { from: number }, k: number) => {

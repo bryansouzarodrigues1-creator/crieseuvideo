@@ -142,3 +142,28 @@ describe("cuts in the real stage", () => {
     expect(camX(8)).toBeCloseTo(10, 0);
   });
 });
+
+describe("camera numbers out of range are brought into range", () => {
+  it("clamps distance 0.9 → 1 and 50 → 2.5 (shot and cuts) instead of failing the whole block", () => {
+    const d = parseDirection(
+      {
+        version: 1,
+        background: "#EEF1F5",
+        cast: [
+          { id: "chao", kind: "mesh", geometry: { shape: "box", size: [40, 0.2, 40] }, position: [0, -0.1, 0], color: "#C9D6DF" },
+          { id: "caixa", kind: "mesh", geometry: { shape: "box", size: [1, 1, 1] }, position: [0, 0.5, 0], color: "#2563EB" },
+        ],
+        scenes: [{
+          sourceId: "s1",
+          shot: { subjects: ["caixa"], azimuth: 0.2, elevation: 5, distance: 50, cuts: [{ from: 0.5, subjects: ["caixa"], azimuth: 0.1, elevation: 0.1, distance: 0.9 }] },
+          verbs: [{ do: "move", node: "caixa", by: [1, 0, 0], at: [0, 0.8] }],
+        }],
+      },
+      sources,
+    );
+    expect(d.scenes[0].shot.distance).toBe(2.5);
+    expect(d.scenes[0].shot.elevation).toBe(1.1);
+    expect(d.scenes[0].shot.cuts![0].distance).toBe(1);
+    expect(() => compileDirectionDetailed(d, sources)).not.toThrow();
+  });
+});

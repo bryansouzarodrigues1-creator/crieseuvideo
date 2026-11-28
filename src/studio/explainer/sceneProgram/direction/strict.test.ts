@@ -65,7 +65,7 @@ describe('AI-written direction', () => {
       bad((d) => { d.scenes[1].verbs[1].to = [0, 'a', 3]; }, /número/);
       bad((d) => { d.scenes[0].verbs[0].at = [0.5, 0.5]; }, /curta/);
       bad((d) => { d.scenes[0].verbs[0].at = [0, 2]; }, /entre 0 e 1/);
-      bad((d) => { d.scenes[0].shot.distance = 50; }, /distance/);
+      bad((d) => { d.scenes[0].shot.distance = 'longe'; }, /distance/);
       bad((d) => { d.background = 'red'; }, /#RRGGBB/);
     });
     it('parts that the model does not have and verbs on the wrong kind', () => {
