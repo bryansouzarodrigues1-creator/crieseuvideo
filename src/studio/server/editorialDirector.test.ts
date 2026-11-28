@@ -24,3 +24,25 @@ describe('shared production editorial director',()=>{
   expect(res.status).toBe(503);expect(provider).toHaveBeenCalledTimes(1);expect((await res.json()).plan).toBeUndefined();
  });
 });
+describe('adaptive editorial art direction',()=>{
+ it('keeps visual brief separate from spoken text and resolves automatic documentary',async()=>{
+  const brief='Documentário histórico, mapa animado e câmera lenta.';
+  const provider=vi.fn(async(_prompt:string)=>answer({styleResolved:'documentary',styleSummary:'Reconstruções e mapas',scenes:[scene('O ar entra quente.'),scene('O aparelho remove calor.')]}));
+  const res=await directEditorialPlan({direction:{style:'auto',brief}},script,'9:16',true,provider);
+  expect(res.status).toBe(200);expect(provider.mock.calls[0][0]).toContain(brief);
+  const data=await res.json();
+  expect(data.plan.styleResolved).toBe('documentary');
+  expect(data.plan.direction).toEqual({style:'auto',brief});
+  expect(data.plan.scenes.map((s:any)=>s.text).join(' ')).toBe(script);
+  expect(provider).toHaveBeenCalledTimes(1);
+ });
+ it('honors an explicit documentary preference and rejects narration contamination',async()=>{
+  const direction={style:'documentary',brief:'Cores sóbrias'};
+  const provider=vi.fn(async(_prompt:string)=>answer({styleResolved:'advertising',scenes:[scene(script)]}));
+  const res=await directEditorialPlan({direction},script,'9:16',false,provider);
+  expect(res.status).toBe(200);expect((await res.json()).plan.styleResolved).toBe('documentary');
+  expect(provider.mock.calls[0][0]).toContain('Documentário: reconstrução visual concreta');
+  const invalid=await directEditorialPlan({direction},script,'9:16',false,async()=>answer({scenes:[scene(script+' Cores sóbrias')]}));
+  expect(invalid.status).toBe(502);
+ });
+});

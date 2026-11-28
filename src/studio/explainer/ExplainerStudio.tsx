@@ -1,3 +1,4 @@
+import {DEFAULT_DIRECTION,EDITORIAL_STYLES,STYLE_LABEL,normalizeDirection,type EditorialStyle} from './editorialDirection';
 import {exportEditorialVideo} from './editorialExport';
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useServerFn } from '@tanstack/react-start';
@@ -38,8 +39,9 @@ const AI3D_EXAMPLE_SCRIPT = 'Um celular aberto em uma bancada não liga porque e
 const VISUAL_LABEL: Record<Visual, string> = { character: 'Personagem', phone_chat: 'Celular (conversa)', profile: 'Perfil / link na bio', laptop: 'Notebook', map_pins: 'Mapa', clock: 'Relógio', scale: 'Balança', eye: 'Olho', chips: 'Etiquetas', city_night: 'Cidade à noite', chart_up: 'Gráfico subindo', money: 'Dinheiro', custom: 'Desenho livre da IA' };
 const MOOD_LABEL: Record<Mood, string> = { happy: 'Feliz', neutral: 'Neutro', sad: 'Triste', worried: 'Preocupado', angry: 'Bravo' };
 
-export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: () => void; onOpenVideo: () => void }) {
+export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false }: { onOpenEditor: () => void; onOpenVideo: () => void;experimental3D?:boolean }) {
   const [script, setScript] = useState('');
+  const [direction,setDirection]=useState(DEFAULT_DIRECTION);
   const [, setVaultCount] = useState(0);
   const [aspect, setAspect] = useState<'9:16' | '16:9'>('9:16');
   const [plan, setPlan] = useState<ExplainerPlan>({ title: 'Novo projeto', aspect: '9:16', scenes: [] });
@@ -54,7 +56,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: (
   const [recording, setRecording] = useState<number | null>(null);
   const voice = 'local';
   const voiceOn = false;
-  const [engine, setEngine] = useState<'2d' | '2.5d' | '3d'>('3d');
+  const [engine, setEngine] = useState<'2d' | '2.5d' | '3d'>(experimental3D?'3d':'2.5d');
   const [engine3dMode,setEngine3dMode] = useState<'advanced'|'classic'>('advanced');
   const [ai3dProvider,setAi3dProvider] = useState<'auto'|'gemini'|'lovable'>('gemini');
   const [ai3dCooldownUntil,setAi3dCooldownUntil] = useState(0);
@@ -157,7 +159,8 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: (
         setScript(current=>current.trim()?current:parsed.script as string);
       }
       if(parsed.aspect==='9:16'||parsed.aspect==='16:9')setAspect(parsed.aspect);
-      if(parsed.engine==='2d'||parsed.engine==='2.5d'||parsed.engine==='3d')setEngine(parsed.engine);
+      if(parsed.engine==='2d'||parsed.engine==='2.5d'||(experimental3D&&parsed.engine==='3d'))setEngine(parsed.engine);
+      setDirection(normalizeDirection(parsed.direction));
       if(parsed.mode==='creative'||parsed.mode==='gallery')setMode(parsed.mode);
       if(parsed.provider==='auto'||parsed.provider==='gemini'||parsed.provider==='lovable')
         setAi3dProvider(parsed.provider);
@@ -228,11 +231,11 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: (
   }, []);
   useEffect(() => {
     if (!script.trim() && !plan.scenes.length) return;
-    const id = setTimeout(() => { saveProject({ id: projectId, title: plan.title || script.slice(0, 40), script, plan, updatedAt: Date.now() }); setProjects(listProjects()); }, 800);
+    const id = setTimeout(() => { saveProject({ id: projectId, title: plan.title || script.slice(0, 40), script, direction, plan, updatedAt: Date.now() }); setProjects(listProjects()); }, 800);
     return () => clearTimeout(id);
-  }, [plan, script, projectId]);
-  const openProject = (p: SavedProject) => { setAi3dClip(null); setEngine3dMode('classic'); setPlaying(false); trackRef.current = null; setTrackName(''); setProjectId(p.id); setScript(p.script); setAspect(p.plan.aspect); setPlan(p.plan); setEngine(p.plan.engine ?? '2d'); seek(0); setLibrary(false); };
-  const newProject = () => { setAi3dClip(null); setEngine3dMode('advanced'); setPlaying(false); trackRef.current = null; setTrackName(''); setProjectId(`p${Date.now().toString(36)}`); setScript(''); setPlan({ title: 'Novo projeto', aspect, scenes: [] }); setLibrary(false); };
+  }, [plan, script, direction, projectId]);
+  const openProject = (p: SavedProject) => { if(!experimental3D&&p.plan.engine==='3d'){setNote('Projeto 3D preservado no laboratório experimental.');return;} setDirection(normalizeDirection(p.direction??p.plan.direction)); setAi3dClip(null); setEngine3dMode('classic'); setPlaying(false); trackRef.current = null; setTrackName(''); setProjectId(p.id); setScript(p.script); setAspect(p.plan.aspect); setPlan(p.plan); setEngine(p.plan.engine ?? '2d'); seek(0); setLibrary(false); };
+  const newProject = () => { setDirection(DEFAULT_DIRECTION); setAi3dClip(null); setEngine3dMode('advanced'); setPlaying(false); trackRef.current = null; setTrackName(''); setProjectId(`p${Date.now().toString(36)}`); setScript(''); setPlan({ title: 'Novo projeto', aspect, scenes: [] }); setLibrary(false); };
 
   const transcribe = async (blob: Blob, name: string) => {
     const fd = new FormData(); fd.append('file', blob, name);
@@ -314,7 +317,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: (
       // The SDK may redirect the whole browser; preserve only the draft.
       try{
         sessionStorage.setItem(AI3D_LOGIN_DRAFT_KEY,JSON.stringify({
-          script,aspect,engine,mode,provider:ai3dProvider
+          script,aspect,engine,mode,direction,provider:ai3dProvider
         }));
       }catch{/* login may still work without draft persistence */}
       const result=await lovable.auth.signInWithOAuth('google',{
@@ -443,7 +446,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: (
         setNote('Entre com sua conta Google para solicitar direção do Gemini.');
         return;
       }
-      const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: text, aspect, engine, mode, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
+      const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: text, aspect, engine, mode, direction, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Falha ao criar.');
       const track = trackRef.current;
@@ -484,7 +487,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: (
         return canvas.toDataURL('image/jpeg',.72).split(',')[1];
       });
       canvas.width=1;canvas.height=1;
-      const response=await fetch('/api/ai/explainer-plan',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'review',script:scene.text,scene,engine,aspect,images})});
+      const response=await fetch('/api/ai/explainer-plan',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'review',script:scene.text,scene,engine,aspect,direction:plan.direction??direction,images})});
       const result=await response.json();
       if(!response.ok)throw Error(result.error||'Falha na revisão.');
       if(typeof result.summary!=='string'||!Array.isArray(result.edits))throw Error('Proposta inválida.');
@@ -622,17 +625,17 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: (
         <div className="explainer-nav-links">
           <Button variant="ghost" size="sm" onClick={() => setLibrary(true)}><FolderOpen />Meus projetos</Button>
           <Button variant="ghost" size="sm" onClick={onOpenEditor}>Editor de cenas</Button>
-          <Button variant="ghost" size="sm" onClick={onOpenVideo}><Film />Vídeo por IA</Button>
-          <a href="/motor-3d" className="native-3d-nav-link" aria-label="Abrir motor 3D experimental">
+          {experimental3D&&<Button variant="ghost" size="sm" onClick={onOpenVideo}><Film />Vídeo por IA</Button>}
+          {experimental3D&&<a href="/motor-3d" className="native-3d-nav-link" aria-label="Abrir motor 3D experimental">
             <Box size={17}/> Motor 3D <span>novo</span>
-          </a>
+          </a>}
         </div>
       </nav>
       <main className="explainer-layout">
         <section className="explainer-panel">
-          <p className="explainer-kicker">CRIESEUVIDEO — ESTÚDIO DE ANIMAÇÃO 2D/3D</p>
+          <p className="explainer-kicker">CRIESEUVIDEO — ESTÚDIO DE ANIMAÇÃO {experimental3D?'2D/3D':'2D E 2.5D'}</p>
           <h1>Do roteiro à animação.</h1>
-          <p className="explainer-sub">Escolha Motion 2D, Motion 2.5D ou o motor 3D. Os custos dependem do provedor e da narração; clicar em Criar no modo avançado inicia a tentativa e pode consumir créditos.</p>
+          <p className="explainer-sub">{experimental3D?'Escolha Motion 2D, Motion 2.5D ou o motor 3D.':'Crie animações autorais 2D e 2.5D. O Gemini interpreta seu roteiro e direção artística.'} A geração pode consumir cota.</p>
           <label className="explainer-label" htmlFor="ex-script">Roteiro / narração</label>
           <textarea id="ex-script" className="explainer-textarea" value={script} onChange={(e) => {setScript(e.target.value);setAi3dClip(null);}} rows={9} placeholder="Escreva, dite pelo microfone ou envie seu áudio." />
           <div className="explainer-row">
@@ -640,13 +643,25 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo }: { onOpenEditor: (
             <label className="explainer-file-btn"><Upload />{trackName ? 'Trocar áudio' : 'Usar meu áudio'}<input type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void useOwnAudio(f); }} /></label>
             {trackName && <Button size="sm" variant="ghost" onClick={removeTrack} aria-label="Remover áudio"><X />{trackName.slice(0, 18)}</Button>}
           </div>
-          <p className="explainer-label">Estilo de animação</p>
+          <p className="explainer-label">Motor de animação</p>
           <div className="explainer-row">
+            {experimental3D&&<>
             <Button size="sm" variant={engine === '3d' && engine3dMode==='advanced' ? 'default' : 'secondary'} onClick={() => { setPlaying(false); setEngine('3d'); setEngine3dMode('advanced'); }} aria-pressed={engine === '3d' && engine3dMode==='advanced'}><Box />3D Avançado (IA)</Button>
             <Button size="sm" variant={engine === '3d' && engine3dMode==='classic' ? 'default' : 'secondary'} onClick={() => { setPlaying(false); setEngine('3d'); setEngine3dMode('classic'); }} aria-pressed={engine === '3d' && engine3dMode==='classic'}>3D Toon clássico</Button>
+            </>}
             <Button size="sm" variant={engine === '2d' ? 'default' : 'secondary'} onClick={() => { setPlaying(false); setEngine('2d'); setPlan(p=>({...p,engine:'2d'})); }} aria-pressed={engine === '2d'}>Motion 2D</Button>
             <Button size="sm" variant={engine === '2.5d' ? 'default' : 'secondary'} onClick={() => { setPlaying(false); setEngine('2.5d'); setPlan(p=>({...p,engine:'2.5d'})); }} aria-pressed={engine === '2.5d'}>Motion 2.5D</Button>
           </div>
+          {engine!=='3d'&&<section style={{display:'grid',gap:8,marginTop:12}}>
+            <label className="explainer-label" htmlFor="ex-direction-style">Direção artística</label>
+            <select id="ex-direction-style" className="explainer-voice-select" value={direction.style} disabled={busy||recording!==null} onChange={e=>setDirection(d=>({...d,style:e.target.value as EditorialStyle}))}>
+              {EDITORIAL_STYLES.map(style=><option key={style} value={style}>{STYLE_LABEL[style]}</option>)}
+            </select>
+            <label className="explainer-label" htmlFor="ex-direction-brief">Como você quer que o vídeo pareça? (opcional)</label>
+            <textarea id="ex-direction-brief" className="explainer-textarea" rows={3} maxLength={600} value={direction.brief} disabled={busy||recording!==null} onChange={e=>setDirection(d=>({...d,brief:e.target.value}))} placeholder="Ex.: documentário histórico, mapas animados, reconstruções e cores cinematográficas."/>
+            <p className="explainer-sub">A descrição orienta as imagens, não será narrada.</p>
+            {plan.styleResolved&&<p className="explainer-sub">Direção do vídeo atual: {STYLE_LABEL[plan.styleResolved]}{plan.styleSummary?' — '+plan.styleSummary:''}</p>}
+          </section>}
           {engine==='3d' && engine3dMode==='advanced' ? (
             <div className="explainer-advanced-settings" role="group" aria-label="Gerador 3D avançado">
               <p className="explainer-sub">O Gemini ou a IA do Lovable criam uma cena inédita com cenário, objetos, câmera e movimento no motor SceneProgram3D. A prévia aparece neste editor; não usamos o antigo Toon.</p>

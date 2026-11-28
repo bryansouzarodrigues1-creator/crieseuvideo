@@ -22,7 +22,7 @@ export const Route = createFileRoute('/laboratorio')({
 function Lab() {
   return <ClientOnly fallback={<div className="studio-loading">Carregando laboratório…</div>}>
     <Suspense fallback={<div className="studio-loading">Preparando motores…</div>}>
-      <StudioApp />
+      <StudioApp experimental3D />
     </Suspense>
   </ClientOnly>;
 }

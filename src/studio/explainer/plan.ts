@@ -1,3 +1,4 @@
+import type {EditorialDirection,EditorialStyle} from './editorialDirection';
 import {normalizeEditorialFraming,type EditorialFraming} from './editorialFraming';
 import {normalizeGroups,groupIssues,type EditorialGroup} from './editorialGroups';
 import {normalizeBackdrop,type EditorialBackdrop} from './editorialBackdrop';
@@ -33,7 +34,7 @@ export interface ExplainerScene {
   /** Measured narration clip: total length plus where speech starts/ends inside it (seconds). */
   voice?: { duration: number; start: number; end: number; continuousTrack?: true };
 }
-export interface ExplainerPlan { title: string; aspect: '9:16' | '16:9'; scenes: ExplainerScene[]; /** Length of an uploaded narration that drives the whole timeline. */ track?: number; /** Rendering engine chosen for this project. */ engine?: '2d' | '2.5d' | '3d' }
+export interface ExplainerPlan { direction?:EditorialDirection; styleResolved?:Exclude<EditorialStyle,'auto'>; styleSummary?:string; title: string; aspect: '9:16' | '16:9'; scenes: ExplainerScene[]; /** Length of an uploaded narration that drives the whole timeline. */ track?: number; /** Rendering engine chosen for this project. */ engine?: '2d' | '2.5d' | '3d' }
 
 /** Fit scenes to one uploaded narration: each scene gets a share of the track proportional to its spoken weight. */
 export function fitToTrack(plan: ExplainerPlan, track: number): ExplainerPlan {
