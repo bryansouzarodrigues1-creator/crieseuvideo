@@ -136,7 +136,7 @@ async function askGemini(
           generationConfig: {
             responseMimeType: "application/json",
             ...(responseSchema?{responseSchema}:{}),
-            ...((responseSchema||forceHigh)&&model==='gemini-3.6-flash'
+            ...((responseSchema||forceHigh)&&(model==='gemini-3.6-flash'||model==='gemini-3.8-flash')
               ?{thinkingConfig:{thinkingLevel:'high'},maxOutputTokens:8192}:{}),
           },
         }),
@@ -243,10 +243,16 @@ export async function ask3DWorldAi(
 }
 
 /** Direct-only director: no paid fallback, no hidden retry. */
+export type EditorialGeminiModel='gemini-3.6-flash'|'gemini-3.8-flash';
+/** Server-only choice; never downgrade reasoning or fall back automatically. */
+export function editorialGeminiModel():EditorialGeminiModel {
+  return process.env.GEMINI_EDITORIAL_MODEL==='gemini-3.8-flash'?'gemini-3.8-flash':'gemini-3.6-flash';
+}
 export async function askGeminiForEditorial(prompt:string): Promise<{text:string|null;problem:ProviderProblem;model:string;thinkingLevel:'high'}> {
   let problem:ProviderProblem='invalid_response';
-  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,'gemini-3.6-flash',true);
-  return {text,problem,model:'gemini-3.6-flash',thinkingLevel:'high' as const};
+  const model=editorialGeminiModel();
+  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true);
+  return {text,problem,model,thinkingLevel:'high' as const};
 }
 
 /** Opt-in only; no automatic fallback, no retries, no video upload. */
@@ -254,6 +260,6 @@ export async function askGeminiForEditorialReview(prompt:string,images:readonly 
  if(process.env.ENABLE_GEMINI_EDITORIAL_REVIEW!=='true')throw new Error('Revisão Gemini desativada pelo administrador.');
  if(images.length!==3||images.some(s=>s.length>180000||!/^\/9j\/[A-Za-z0-9+/=]+$/.test(s)))throw new Error('Quadros JPEG inválidos.');
  let problem:ProviderProblem='invalid_response';
- const text=await askGemini(prompt,reason=>{problem=reason;},undefined,'gemini-3.6-flash',true,images);
+ const text=await askGemini(prompt,reason=>{problem=reason;},undefined,editorialGeminiModel(),true,images);
  return {text,problem};
 }
