@@ -55,7 +55,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           LIVE_EXPLICIT_RUN: '1'
           # 503 retries also draw from the per-video budget, so leave room for plan (+repair) and the review.
-          AI_VIDEO_MAX_CALLS: '8'
+          AI_VIDEO_MAX_CALLS: '12'
           GEMINI_AI_MODEL: ${{ steps.probe.outputs.chosen }}
           # Free fallbacks, in order, used only if Gemini fails: the router moves on by itself. Groq/OpenRouter never see images
           # unless GROQ_VISION=1 / OPENROUTER_VISION=1 is set after the provider matrix proves it.

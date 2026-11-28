@@ -62,7 +62,7 @@ const cost = (t: ProviderTarget, u: Usage) =>
 
 /**
  * Ordered providers with the behaviours a real deployment needs and the repo lacked:
- *  - 5xx / timeout / network: retry the SAME provider with exponential backoff + jitter (a 503 "high demand" is usually gone in seconds)
+ *  - 5xx / network: retry the SAME provider with exponential backoff + jitter (a 503 "high demand" is usually gone in seconds); a timeout goes straight to the next provider
  *  - truncated answer: retry once with doubled output budget; reasoning steps down one level, except High, which is kept
  *  - 429: pause that provider, move to the next, never hammer
  *  - paid providers are never reached unless allowPaid
@@ -191,7 +191,8 @@ export function createRouter(options: RouterOptions) {
           };
           continue;
         }
-        if (isTransient(result.problem) && attempt < perTarget) {
+        // A timeout already burned the whole wait (up to 120 s): a second wait on the same overloaded target is worse than the next provider.
+        if (isTransient(result.problem) && result.problem !== "timeout" && attempt < perTarget) {
           const backoff = Math.min(
             (options.baseDelayMs ?? 600) * 2 ** (attempt - 1),
             options.maxDelayMs ?? 8000,

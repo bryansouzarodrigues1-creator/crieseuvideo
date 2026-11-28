@@ -162,7 +162,7 @@ export async function planInBlocks(options: BlockPlanOptions): Promise<BlockPlan
       router,
       {
         prompt,
-        maxOutputTokens: options.maxOutputTokens ?? 8000,
+        maxOutputTokens: options.maxOutputTokens ?? 16_000,
         thinking: options.thinking ?? "high",
       },
       (raw, info): DirectedScene => {
