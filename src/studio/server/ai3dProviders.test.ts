@@ -239,3 +239,24 @@ describe('editorial multimodal review (mock network only)',()=>{
   }finally{if(saved===undefined)delete process.env.ENABLE_GEMINI_EDITORIAL_REVIEW;else process.env.ENABLE_GEMINI_EDITORIAL_REVIEW=saved;}
  });
 });
+
+describe('editorial High model recovery',()=>{
+ it('allows explicitly configured 3.8 High and never calls another model on 503',async()=>{
+  const saved=process.env.GEMINI_EDITORIAL_MODEL;
+  try{
+   process.env.GEMINI_EDITORIAL_MODEL='gemini-3.8-flash';
+   process.env.GEMINI_API_KEY='mock-key';
+   const fetchMock=vi.fn(async(_url:string|URL|Request,_init:RequestInit)=>new Response('',{status:503}));
+   vi.stubGlobal('fetch',fetchMock);
+   const result=await askGeminiForEditorial('test');
+   expect(result.model).toBe('gemini-3.8-flash');
+   expect(result.problem).toBe('service_unavailable');
+   expect(fetchMock).toHaveBeenCalledTimes(1);
+   expect(String(fetchMock.mock.calls[0][0])).toContain('/gemini-3.8-flash:generateContent');
+   expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).generationConfig.thinkingConfig).toEqual({thinkingLevel:'high'});
+   process.env.GEMINI_EDITORIAL_MODEL='unknown';
+   const defaultResult=await askGeminiForEditorial('test');
+   expect(defaultResult.model).toBe('gemini-3.6-flash');
+  }finally{if(saved===undefined)delete process.env.GEMINI_EDITORIAL_MODEL;else process.env.GEMINI_EDITORIAL_MODEL=saved;}
+ });
+});
