@@ -17,7 +17,14 @@ export function splitEditorialScript(script:string):string[]{
   current.push(word);
   if(current.length>=18&&/[.!?…]$/.test(word))flush();
  }
- flush();return parts;
+ flush();
+ if(parts.length>1&&parts[parts.length-1].length<4){
+  const tail=parts.pop()!;const previous=parts.pop()!;
+  if(previous.length+1+tail.length<=MAX_BLOCK_CHARS&&previous.split(' ').length<MAX_BLOCK_WORDS)parts.push(previous+' '+tail);
+  else{const words=previous.split(' ');const moved=words.pop()!;if(!words.length||moved.length+1+tail.length>MAX_BLOCK_CHARS)throw Error('Não foi possível dividir o roteiro com segurança.');parts.push(words.join(' '),moved+' '+tail);}
+ }
+ if(parts.some(p=>p.length<4))throw Error('Bloco curto demais. Ajuste o roteiro.');
+ return parts;
 }
 export type EditorialBatch={script:string;parts:string[];engine:'2d'|'2.5d';aspect:'9:16'|'16:9';direction:EditorialDirection;plans:ExplainerPlan[]};
 export function startEditorialBatch(script:string,engine:EditorialBatch['engine'],aspect:EditorialBatch['aspect'],direction:unknown):EditorialBatch{
