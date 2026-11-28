@@ -5,14 +5,17 @@ import {ArrowLeft,Play,Pause,Download,Sparkles,Box,Loader2} from 'lucide-react';
 import {supabase} from '@/integrations/supabase/client';
 import {lovable} from '@/integrations/lovable';
 import '@lovable.dev/cloud-auth-js/styles.css';
-import {generateAi3DWorld} from '../ai3d.functions';
-import {reviewAi3DWorld} from '../ai3dReview.functions';
+import {directScene,reviewDirectedScene} from '../directScene.functions';
+import {sourcesFromScript} from '../explainer/sceneProgram/planner/scriptSources';
+import {loadProgramModels,type PreparedModel} from '../explainer/sceneProgram/modelAssets';
+import type {ApprovedModelId} from '../explainer/sceneProgram/modelRegistry';
+import {compileSceneProgram} from '../explainer/sceneProgram/score';
+import type {SceneProgram} from '../explainer/sceneProgram/score';
 import {checkGeminiModelStatus,probeGeminiInference,type GeminiModelStatus,type GeminiInferenceProbe} from '../geminiDiagnostics.functions';
 import type {GeminiModelChoice} from '../server/ai';
 import type {ComplexWorldClip} from '../explainer/sceneProgram/planner/complexWorldBatch';
 import {SceneProgram3D} from '../explainer/sceneProgram/stage3d';
 import {auditShotVisibilitySequence} from '../explainer/sceneProgram/shotVisibilityAudit';
-import type {AiWorldProvider} from '../explainer/sceneProgram/planner/aiWorldDirector';
 import {takeAi3DHandoff} from '../explainer/ai3dHandoff';
 
 const SAMPLE='Um guindaste ergue uma carga de sacos de cimento de uma obra com andaimes e prédios ao fundo. O operador aciona o freio e a carga para sobre a plataforma, enquanto a câmera mostra o tambor e os cabos.';
@@ -20,7 +23,11 @@ const FPS=24;
 
 export default function Ai3DStudio(){
   const [script,setScript]=useState(SAMPLE);
-  const [provider,setProvider]=useState<AiWorldProvider>('gemini');
+  const [checkpoint,setCheckpoint]=useState<Record<string,unknown>|null>(null);
+  const [resumeNote,setResumeNote]=useState('');
+  const [aiNotes,setAiNotes]=useState<string[]>([]);
+  const modelsRef=useRef<Map<ApprovedModelId,PreparedModel>>(new Map());
+  const videoIdRef=useRef('');
   const [geminiModel,setGeminiModel]=useState<GeminiModelChoice>('gemini-3.6-flash');
   const [modelStatus,setModelStatus]=useState<GeminiModelStatus|null>(null);
   const [checkingModel,setCheckingModel]=useState(false);
@@ -56,8 +63,8 @@ export default function Ai3DStudio(){
   const playingRef=useRef(false);
   const busyExportRef=useRef(false);
   const abortRef=useRef<AbortController|null>(null);
-  const send=useServerFn(generateAi3DWorld);
-  const sendReview=useServerFn(reviewAi3DWorld);
+  const send=useServerFn(directScene);
+  const sendReview=useServerFn(reviewDirectedScene);
   const checkModel=useServerFn(checkGeminiModelStatus);
   const runProbe=useServerFn(probeGeminiInference);
   const duration=clip?.duration??0;
@@ -120,7 +127,7 @@ export default function Ai3DStudio(){
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.shadowMap.enabled=!lite;
       stageRef.current?.dispose();
-      const stage=new SceneProgram3D(clip.program,clip.sources);
+      const stage=new SceneProgram3D(clip.program,clip.sources,modelsRef.current);
       stageRef.current=stage;
       drawRef.current=(t:number)=>stage.render(renderer,Math.max(0,Math.min(duration-.001,t)),width,height);
       drawRef.current(0);
@@ -196,18 +203,35 @@ export default function Ai3DStudio(){
   };
   const generate=async()=>{
     if(busy||reviewLock.current||busyExportRef.current||!userId)return;
-    setError('');setPlaying(false);setBusy(true);
+    setError('');setResumeNote('');setPlaying(false);setBusy(true);
     try{
       // The protected server function expects an Authorization Bearer header.
       // A visible login alone did not attach the user's token to the request.
       const {data:{session},error:sessionError}=await supabase.auth.getSession();
       if(sessionError||!session?.access_token)
         throw new Error('Sua sessão expirou. Entre novamente antes de gerar.');
+      const sources=sourcesFromScript(script);
+      // A new video id per explicit click: resuming from a checkpoint never repeats (or pays for) the blocks already done.
+      videoIdRef.current='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
       const result=await send({
-        data:{script,provider,confirmCost:true,geminiModel},
+        data:{script,videoId:videoIdRef.current,form:'full',blocks:true,confirmCost:true,
+          ...(checkpoint?{checkpoint}:{})},
         headers:{Authorization:`Bearer ${session.access_token}`},
       });
-      setClip(result.clip);setPlan(JSON.parse(result.planJson) as Record<string,unknown>);setSceneScript(script);setShotQa(null);setUsedProvider(result.provider);
+      if(!result.ok){
+        if('checkpoint' in result&&result.checkpoint&&result.resumable){
+          setCheckpoint(result.checkpoint as unknown as Record<string,unknown>);
+          setResumeNote('As primeiras cenas já foram planejadas e estão salvas. Clique em Gerar novamente para continuar de onde parou, sem refazer o que já deu certo.');
+        }
+        throw new Error(result.reason);
+      }
+      const program=JSON.parse(result.programJson) as SceneProgram;
+      modelsRef.current=await loadProgramModels(program);
+      const total=compileSceneProgram(program,sources).duration;
+      setClip({id:videoIdRef.current,sources,duration:total,program,
+        audit:{objectCount:program.nodes.length,objectParts:0,sceneryRegions:0,sceneNodes:program.nodes.length,shotCount:program.shots.length,estimatedVertexLimit:0}} as ComplexWorldClip);
+      setPlan(JSON.parse(result.directionJson) as Record<string,unknown>);setSceneScript(script);setShotQa(null);setUsedProvider('Gemini');
+      setCheckpoint(null);setResumeNote('');setAiNotes(result.warnings??[]);
       setOriginal(null);setReviewed(false);setReviewNote('');setReviewIssues([]);setReviewPending(autoReview);
     }catch(e){
       const message=e instanceof Error?e.message:String(e);
@@ -227,22 +251,23 @@ export default function Ai3DStudio(){
       const times=Array.from({length:7},(_,i)=>Math.round((duration-.01)*i/6*100)/100);
       const frames=times.map(t=>{
         drawRef.current(t);
-        return {time:t,mimeType:'image/jpeg' as const,data:canvas.toDataURL('image/jpeg',.7).split(',')[1]};
+        return {time:t,mimeType:'image/jpeg' as const,base64:canvas.toDataURL('image/jpeg',.7).split(',')[1]};
       });
       drawRef.current(clockRef.current);
-      const result=await sendReview({data:{script:sceneScript,plan,frames,confirmCost:true},headers:{Authorization:`Bearer ${session.access_token}`}});
-      setReviewIssues(result.issues);
+      const result=await sendReview({data:{script:sceneScript,videoId:videoIdRef.current,direction:plan,frames,confirmCost:true},headers:{Authorization:`Bearer ${session.access_token}`}});
+      setReviewIssues('issues' in result?result.issues:[]);
       if(result.status==='corrected'){
         // A separate deterministic camera check before replacing the visible scene.
-        const candidate=new SceneProgram3D(result.clip.program,result.clip.sources);
+        const candidateProgram=JSON.parse(result.programJson) as SceneProgram;
+        const candidate=new SceneProgram3D(candidateProgram,clip.sources,modelsRef.current);
         let after:number;
         const hard=(s:SceneProgram3D)=>auditShotVisibilitySequence(s,landscape?16/9:9/16).flatMap(r=>r.issues).filter(i=>i.code==='subject_offscreen'||i.code==='subject_missing_geometry').length;
         try{after=hard(candidate);}finally{candidate.dispose();}
         const before=hard(stage);
         if(after>before){setReviewNote('Correção rejeitada: piorou o enquadramento. Cena original preservada.');return;}
-        setOriginal({clip,plan});setClip(result.clip);setPlan(JSON.parse(result.planJson) as Record<string,unknown>);setShotQa(null);
+        setOriginal({clip,plan});setClip({...clip,program:candidateProgram});setPlan(JSON.parse(result.directionJson) as Record<string,unknown>);setShotQa(null);
         setReviewNote('Correção aplicada e validada pelo motor. Compare a nova prévia; a qualidade artística não é garantida.');
-      }else setReviewNote(result.reason);
+      }else setReviewNote('reason' in result?result.reason:'Sem correção.');
     }catch(e){setReviewNote((e instanceof Error?e.message:'Falha na revisão')+' A cena original foi preservada.');}
     finally{
       try{drawRef.current(clockRef.current);}catch{}
@@ -322,17 +347,12 @@ export default function Ai3DStudio(){
     </header>
     <div className="native-3d-layout">
       <section className="native-3d-choices ai3d-panel">
-        <label htmlFor="ai3d-script">Roteiro da cena: 1 a 3 frases</label>
-        <textarea id="ai3d-script" rows={7} maxLength={750} value={script} disabled={busy}
+        <label htmlFor="ai3d-script">Roteiro da cena: 1 a 10 frases</label>
+        <textarea id="ai3d-script" rows={7} maxLength={1500} value={script} disabled={busy}
           onChange={e=>setScript(e.target.value)}/>
-        <p className="native-3d-small">Descreva o lugar completo, o objeto que se movimenta e o resultado da ação. {script.length}/750 caracteres. Uma tentativa gera aproximadamente 8–12 segundos, não um filme inteiro.</p>
-        <label htmlFor="ai3d-provider">IA responsável pela direção</label>
-        <select id="ai3d-provider" value={provider} onChange={e=>setProvider(e.target.value as AiWorldProvider)} disabled={busy}>
-          <option value="auto">Automático: Lovable, com Gemini como alternativa</option>
-          <option value="gemini">Gemini direto</option>
-          <option value="lovable">IA do Lovable</option>
-        </select>
-        {provider!=='lovable'&&<div style={{margin:'12px 0 16px',padding:'14px',
+        <p className="native-3d-small">Descreva o lugar completo, o objeto que se movimenta e o resultado da ação. {script.length}/1500 caracteres. Cada frase vira uma cena de 4–9 s; um roteiro de 6 frases gera cerca de 30–50 s.</p>
+        <p className="native-3d-small" role="note">IA: cadeia configurada no servidor (Gemini, depois Groq e OpenRouter se necessário). Não usa créditos do Lovable. A cena é planejada em blocos de 3 frases e salva a cada bloco.</p>
+        <div style={{margin:'12px 0 16px',padding:'14px',
           border:'1px solid #3e566c',borderRadius:12,background:'#101e2d'}}>
           <label htmlFor="ai3d-gemini-model" style={{display:'block',fontWeight:800,marginBottom:8}}>Modelo Gemini</label>
           <select id="ai3d-gemini-model" value={geminiModel}
@@ -380,13 +400,14 @@ export default function Ai3DStudio(){
             Erros 500/503 no momento de gerar podem ocorrer mesmo com o modelo acessível.
             Escolher outra versão não dispara uma geração automaticamente. Flash-Lite é menos potente para cenas complexas; teste a conexão antes de gerar um vídeo.
           </p>
-        </div>}
-        <p className="native-3d-small" role="note">Ao clicar em Gerar cena 3D, você solicita uma geração que pode consumir créditos mesmo que falhe. No modo Automático, até dois provedores podem ser consultados.</p>
+        </div>
+        <p className="native-3d-small" role="note">Ao clicar em Gerar cena 3D, você solicita uma geração que pode consumir cota dos provedores configurados mesmo que falhe (limite por vídeo no servidor).</p>
+        {resumeNote&&<p className="native-3d-small" role="status" style={{color:'#9fe3b0'}}>{resumeNote}</p>}
         <label style={{display:"flex",gap:8,alignItems:"center",margin:"10px 0"}}><input type="checkbox" checked={autoReview} disabled={busy||reviewing} onChange={e=>setAutoReview(e.target.checked)}/> Revisar e corrigir automaticamente com Gemini High (1 chamada adicional, pode consumir tokens)</label>
         {userId?
           <button type="button" className="ai3d-generate" disabled={busy||reviewing||exportProgress!==null} onClick={()=>void generate()}>
             {busy?<Loader2 size={18}/>:<Sparkles size={18}/>}
-            {busy?'Planejando objetos, cenário e movimento…':'Gerar cena 3D pela IA (pode usar créditos)'}
+            {busy?'Planejando em blocos…':checkpoint?'Retomar de onde parou':'Gerar cena 3D pela IA (usa cota da IA)'}
           </button>:
           <div className="ai3d-signin">
             <p>Faça login para gerar; a API não pode ser chamada anonimamente.</p>
@@ -413,7 +434,7 @@ export default function Ai3DStudio(){
           <span className="native-3d-clock">{time.toFixed(1)} / {duration.toFixed(1)}s</span>
         </div>
         {clip&&<div className="native-3d-numbers">
-          <strong>Gerado por {usedProvider==='lovable'?'IA do Lovable':'Gemini'}</strong>
+          <strong>Gerado por {usedProvider||'IA'}</strong>
           <span>{clip.audit.sceneNodes} nós · {clip.audit.objectCount} objetos · {clip.audit.sceneryRegions} regiões de cenário · {clip.program.shots.length} câmeras</span>
         </div>}
         {clip&&<section style={{marginTop:14,padding:'14px 15px',border:'1px solid #6b4653',
@@ -444,6 +465,7 @@ export default function Ai3DStudio(){
           <button type="button" disabled={busy||reviewing||reviewed||exportProgress!==null||!userId} onClick={()=>void reviewVisual()}>{reviewing?"Analisando quadros…":"Revisar e corrigir com Gemini (1 chamada)"}</button>
           <p className="native-3d-small">Envia sete quadros do vídeo e o plano ao Google. Uma tentativa por cena nesta sessão; sem Lovable nem repetição automática.</p>
           {reviewNote&&<p role="status">{reviewNote}</p>}
+          {aiNotes.length>0&&<details><summary>Ajustes e avisos do motor ({aiNotes.length})</summary><ul>{aiNotes.map(n=><li key={n}>{n}</li>)}</ul></details>}
           {reviewIssues.length>0&&<ul>{reviewIssues.map((issue,i)=><li key={i}>{issue}</li>)}</ul>}
           {original&&<button disabled={reviewing||exportProgress!==null} onClick={()=>{setClip(original.clip);setPlan(original.plan);setOriginal(null);setShotQa(null);setReviewNote("Versão original restaurada.");}}>Restaurar versão original</button>}
         </section>}

@@ -13,7 +13,6 @@ import {
   type Budget,
   type FetchLike,
 } from "../ai";
-import { splitSceneSentences } from "../explainer/sceneProgram/planner/sceneScript";
 import type { ProgramSource } from "../explainer/sceneProgram/score";
 import type { Direction } from "../explainer/sceneProgram/direction/direction";
 import {
@@ -71,14 +70,8 @@ export const reviewInput = z
   })
   .strict();
 
-export function sourcesFromScript(script: string): ProgramSource[] {
-  const sentences = splitSceneSentences(script);
-  if (sentences.length < 1 || sentences.length > 10)
-    throw new Error("Use de 1 a 10 frases ou linhas.");
-  if (sentences.some((s) => s.length < 12 || s.length > 350))
-    throw new Error("Cada frase precisa ter de 12 a 350 caracteres.");
-  return sentences.map((text, i) => ({ sourceId: `s${i + 1}`, text }));
-}
+export { sourcesFromScript } from "../explainer/sceneProgram/planner/scriptSources";
+import { sourcesFromScript } from "../explainer/sceneProgram/planner/scriptSources";
 
 /** One budget per video, kept for 30 minutes so planning and the later visual review draw from the same calls (in memory, like the other first-line guards). */
 const budgets = new Map<string, { budget: Budget; at: number }>();
