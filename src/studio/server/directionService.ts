@@ -186,8 +186,8 @@ export async function runDirection(raw: unknown, env: Env, userId: string, fetch
   const advise = advisory(measure);
   const result = await directViaRouter(router, sources, {
     form: input.form,
-    validate: (scene) => {
-      const problems = advise(scene.program);
+    validate: (scene, info) => {
+      const problems = advise(scene.program, info);
       if (problems.length) throw new Error(problems.slice(0, 4).join(" | "));
     },
   });

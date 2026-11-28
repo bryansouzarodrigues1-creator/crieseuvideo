@@ -166,7 +166,7 @@ export async function planInBlocks(options: BlockPlanOptions): Promise<BlockPlan
         maxOutputTokens: options.maxOutputTokens ?? 8000,
         thinking: options.thinking ?? "high",
       },
-      (raw): DirectedScene => {
+      (raw, info): DirectedScene => {
         const r = raw as {
           title?: unknown;
           background?: unknown;
@@ -192,7 +192,7 @@ export async function planInBlocks(options: BlockPlanOptions): Promise<BlockPlan
             );
         }
         const { program, report } = compileDirectionDetailed(direction, upTo);
-        const problems = [...(options.measure?.(program) ?? []), ...advise(program)];
+        const problems = [...(options.measure?.(program) ?? []), ...advise(program, info)];
         if (problems.length) throw new Error(problems.slice(0, 4).join(" | "));
         const t = typeof r.title === "string" ? r.title.slice(0, 80) : "Cena";
         return { title: t, direction, program, report, form: "full" };

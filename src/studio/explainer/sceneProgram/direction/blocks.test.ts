@@ -148,4 +148,18 @@ describe("planning in blocks", () => {
     expect(failed.checkpoint?.blocksDone).toBe(1);
     expect(saved).toHaveLength(1);
   });
+
+  it("advisory problems get one repair round even after a hard error, and never fail the block on the final round", async () => {
+    // round 1: unparseable (hard error); round 2: valid but the advisory check still complains → accepted as a warning
+    const t = rig([{ body: { candidates: [{ content: { parts: [{ text: "isto não é JSON" }] }, finishReason: "STOP" }] } }, gem(block1)]);
+    const r = await planInBlocks({ router: t.router, sources: sources.slice(0, 2), blockSize: 2, advise: () => ["s1: o cofre está de lado"] });
+    expect(r.status).toBe("complete");
+    if (r.status === "complete") expect(r.warnings).toEqual(["s1: o cofre está de lado"]);
+    // and when a repair round IS left, the advisory problem is sent back to the model
+    const u = rig([gem(block1), gem(block1)]);
+    const r2 = await planInBlocks({ router: u.router, sources: sources.slice(0, 2), blockSize: 2, advise: (() => { let n = 0; return () => (n++ === 0 ? ["s1: tapado"] : []); })() });
+    expect(r2.status).toBe("complete");
+    expect(u.calls).toHaveLength(2);
+    expect(u.prompt(1)).toContain("s1: tapado");
+  });
 });

@@ -1,5 +1,5 @@
 import type { AiRouter } from "../../../ai/router";
-import { askStructured, type StructuredResult } from "../../../ai/structured";
+import { askStructured, type RoundInfo, type StructuredResult } from "../../../ai/structured";
 import type { Thinking } from "../../../ai/types";
 import { semanticToDirection } from "../direct/compile";
 import { SEMANTIC_GUIDE } from "../direct/guide";
@@ -25,7 +25,7 @@ export interface DirectOptions {
   thinking?: Thinking;
   maxOutputTokens?: number;
   /** Runs after a successful compile (e.g. the engine's own contact/IK validators). Throw an Error written for the model: it is quoted back in the repair round. */
-  validate?: (scene: DirectedScene) => void;
+  validate?: (scene: DirectedScene, info: RoundInfo) => void;
 }
 
 const title = (raw: unknown) =>
@@ -60,14 +60,14 @@ export function directViaRouter(
       maxOutputTokens: options.maxOutputTokens ?? (form === "compact" ? 4096 : 12_000),
       thinking: options.thinking ?? "high",
     },
-    (raw): DirectedScene => {
+    (raw, info): DirectedScene => {
       const direction =
         form === "compact"
           ? semanticToDirection(parseSemanticPlan(raw, ids))
           : parseDirection(raw, sources);
       const { program, report } = compileDirectionDetailed(direction, sources);
       const scene: DirectedScene = { title: title(raw), direction, program, report, form };
-      options.validate?.(scene);
+      options.validate?.(scene, info);
       return scene;
     },
     1,

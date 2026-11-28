@@ -91,8 +91,8 @@ export async function produceDirectedVideo(deps: AutonomousDeps): Promise<Autono
     const advise = advisory(deps.advise);
     planned = await directViaRouter(router, sources, {
       ...deps.direct,
-      validate: (scene) => {
-        const problems = [...measureAll(scene.program), ...advise(scene.program)];
+      validate: (scene, info) => {
+        const problems = [...measureAll(scene.program), ...advise(scene.program, info)];
         if (problems.length) throw new Error(problems.slice(0, 4).join(" | "));
       },
     });

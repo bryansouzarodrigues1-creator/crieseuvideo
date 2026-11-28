@@ -49,10 +49,16 @@ const add = (a: Usage, b: Usage): Usage => ({
  * `parse` should throw an Error whose message is written for the model ("cada passo teria 90 cm; use no máximo 2.0 m").
  * The previous answer and the reason are passed as labelled data, not as instructions.
  */
+/** `final` is true on the last round the validator will ever see (no repair round left after it). */
+export interface RoundInfo {
+  round: number;
+  final: boolean;
+}
+
 export async function askStructured<T>(
   router: AiRouter,
   request: AiRequest,
-  parse: (raw: unknown) => T,
+  parse: (raw: unknown, info: RoundInfo) => T,
   repairs = 1,
 ): Promise<StructuredResult<T>> {
   let usage: Usage = { inputTokens: 0, outputTokens: 0 },
@@ -72,7 +78,7 @@ export async function askStructured<T>(
     try {
       return {
         ok: true,
-        value: parse(extractJson(result.text)),
+        value: parse(extractJson(result.text), { round, final: round === repairs + 1 }),
         rounds: round,
         usage,
         costUsd,
