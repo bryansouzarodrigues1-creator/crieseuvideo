@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "background": "#1E293B",
+  "cast": [
+    {
+      "id": "chao",
+      "kind": "mesh",
+      "position": [
+        0,
+        -0.1,
+        0
+      ],
+      "color": "#3B4252",
+      "geometry": {
+        "shape": "box",
+        "size": [
+          80,
+          0.2,
+          80
+        ]
+      }
+    },
+    {
+      "id": "banco",
+      "kind": "model",
+      "position": [
+        0,
+        0,
+        15
+      ],
+      "rotation": [
+        0,
+        3.14,
+        0
+      ],
+      "assetId": "bank-building-v1"
+    },
+    {
+      "id": "caminhao",
+      "kind": "model",
+      "position": [
+        0,
+        0,
+        -18
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "assetId": "armored-truck-v1"
+    },
+    {
+      "id": "malote_1",
+      "kind": "model",
+      "position": [
+        -0.3,
+        0.3,
+        -5.5
+      ],
+      "hidden": true,
+      "assetId": "money-bag-v1"
+    },
+    {
+      "id": "malote_2",
+      "kind": "model",
+      "position": [
+        0.3,
+        0.3,
+        -5.5
+      ],
+      "hidden": true,
+      "assetId": "money-bag-v1"
+    },
+    {
+      "id": "cofre",
+      "kind": "model",
+      "position": [
+        0,
+        0,
+        14
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "hidden": true,
+      "assetId": "giant-safe-v1"
+    },
+    {
+      "id": "gerente",
+      "kind": "actor",
+      "position": [
+        1.5,
+        0,
+        13
+      ],
+      "rotation": [
+        0,
+        -0.8,
+        0
+      ],
+      "hidden": true,
+      "color": "#1E3A8A"
+    }
+  ],
+  "scenes": [
+    {
+      "sourceId": "s1",
+      "shot": {
+        "subjects": [
+          "caminhao"
+        ],
+        "azimuth": 0.35,
+        "endAzimuth": 0.1,
+        "elevation": 0.15,
+        "distance": 1.5
+      },
+      "verbs": [
+        {
+          "do": "drive",
+          "node": "caminhao",
+          "by": [
+            0,
+            0,
+            8
+          ],
+          "wheels": [
+            "roda_1",
+            "roda_2",
+            "roda_3",
+            "roda_4",
+            "roda_5",
+            "roda_6"
+          ],
+          "wheelRadius": 0.42,
+          "at": [
+            0,
+            0.95
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s2",
+      "shot": {
+        "subjects": [
+          "caminhao",
+          "banco"
+        ],
+        "azimuth": -0.4,
+        "endAzimuth": -0.15,
+        "elevation": 0.2,
+        "distance": 1.6
+      },
+      "verbs": [
+        {
+          "do": "drive",
+          "node": "caminhao",
+          "by": [
+            0,
+            0,
+            7
+          ],
+          "wheels": [
+            "roda_1",
+            "roda_2",
+            "roda_3",
+            "roda_4",
+            "roda_5",
+            "roda_6"
+          ],
+          "wheelRadius": 0.42,
+          "at": [
+            0,
+            0.95
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s3",
+      "shot": {
+        "subjects": [
+          "caminhao"
+        ],
+        "azimuth": 3.1,
+        "endAzimuth": 2.9,
+        "elevation": 0.18,
+        "distance": 1.4,
+        "cuts": [
+          {
+            "from": 0.4,
+            "subjects": [
+              "malote_1",
+              "malote_2"
+            ],
+            "azimuth": 2.7,
+            "elevation": 0.22,
+            "distance": 1.3
+          }
+        ]
+      },
+      "verbs": [
+        {
+          "do": "open",
+          "node": "caminhao",
+          "part": "porta_traseira",
+          "axis": "y",
+          "angle": 2.09,
+          "at": [
+            0,
+            0.35
+          ]
+        },
+        {
+          "do": "appear",
+          "node": "malote_1",
+          "at": [
+            0.1,
+            0.35
+          ]
+        },
+        {
+          "do": "appear",
+          "node": "malote_2",
+          "at": [
+            0.1,
+            0.35
+          ]
+        },
+        {
+          "do": "move",
+          "node": "malote_1",
+          "by": [
+            -0.3,
+            -0.2,
+            -1.4
+          ],
+          "at": [
+            0.4,
+            0.95
+          ]
+        },
+        {
+          "do": "move",
+          "node": "malote_2",
+          "by": [
+            0.3,
+            -0.2,
+            -1.4
+          ],
+          "at": [
+            0.4,
+            0.95
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s4",
+      "shot": {
+        "subjects": [
+          "cofre",
+          "gerente"
+        ],
+        "azimuth": 0.2,
+        "endAzimuth": 0.05,
+        "elevation": 0.16,
+        "distance": 1.25
+      },
+      "verbs": [
+        {
+          "do": "vanish",
+          "node": "banco",
+          "at": [
+            0,
+            0.1
+          ]
+        },
+        {
+          "do": "move",
+          "node": "banco",
+          "to": [
+            0,
+            0,
+            50
+          ],
+          "at": [
+            0.1,
+            0.2
+          ]
+        },
+        {
+          "do": "appear",
+          "node": "cofre",
+          "at": [
+            0,
+            0.15
+          ]
+        },
+        {
+          "do": "appear",
+          "node": "gerente",
+          "at": [
+            0,
+            0.15
+          ]
+        },
+        {
+          "do": "open",
+          "node": "cofre",
+          "part": "porta",
+          "axis": "y",
+          "angle": 2,
+          "at": [
+            0.2,
+            0.55
+          ]
+        },
+        {
+          "do": "pose",
+          "node": "gerente",
+          "pose": "surprised",
+          "emotion": "calm",
+          "at": [
+            0.2,
+            0.5
+          ]
+        },
+        {
+          "do": "move",
+          "node": "malote_1",
+          "to": [
+            -0.25,
+            0.28,
+            14.1
+          ],
+          "at": [
+            0.3,
+            0.75
+          ]
+        },
+        {
+          "do": "move",
+          "node": "malote_2",
+          "to": [
+            0.25,
+            0.28,
+            14.1
+          ],
+          "at": [
+            0.45,
+            0.9
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s5",
+      "shot": {
+        "subjects": [
+          "cofre",
+          "gerente"
+        ],
+        "azimuth": -0.2,
+        "endAzimuth": -0.05,
+        "elevation": 0.18,
+        "distance": 1.2
+      },
+      "verbs": [
+        {
+          "do": "close",
+          "node": "cofre",
+          "part": "porta",
+          "axis": "y",
+          "at": [
+            0.05,
+            0.45
+          ]
+        },
+        {
+          "do": "spin",
+          "node": "cofre",
+          "part": "volante",
+          "axis": "z",
+          "turns": 2,
+          "at": [
+            0.5,
+            0.95
+          ]
+        },
+        {
+          "do": "pose",
+          "node": "gerente",
+          "pose": "surprised",
+          "emotion": "surprised",
+          "at": [
+            0.05,
+            0.45
+          ]
+        },
+        {
+          "do": "pose",
+          "node": "gerente",
+          "pose": "rest",
+          "emotion": "calm",
+          "at": [
+            0.5,
+            0.95
+          ]
+        }
+      ]
+    },
+    {
+      "sourceId": "s6",
+      "shot": {
+        "subjects": [
+          "cofre",
+          "gerente"
+        ],
+        "azimuth": 0.05,
+        "endAzimuth": -0.05,
+        "elevation": 0.16,
+        "distance": 1.3
+      },
+      "verbs": [
+        {
+          "do": "turn",
+          "node": "gerente",
+          "to": [
+            0,
+            0.2,
+            0
+          ],
+          "at": [
+            0.1,
+            0.6
+          ]
+        },
+        {
+          "do": "pose",
+          "node": "gerente",
+          "pose": "head",
+          "emotion": "calm",
+          "at": [
+            0.1,
+            0.5
+          ]
+        },
+        {
+          "do": "pose",
+          "node": "gerente",
+          "pose": "rest",
+          "emotion": "calm",
+          "at": [
+            0.55,
+            0.95
+          ]
+        },
+        {
+          "do": "turn",
+          "node": "cofre",
+          "to": [
+            0,
+            0.1,
+            0
+          ],
+          "at": [
+            0.2,
+            0.7
+          ]
+        }
+      ]
+    }
+  ]
+}

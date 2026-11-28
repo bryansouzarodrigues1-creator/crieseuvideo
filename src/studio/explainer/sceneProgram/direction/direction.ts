@@ -227,7 +227,9 @@ export function compileDirectionDetailed(direction: Direction, sources: ProgramS
           if (m.kind !== 'actor') throw new DirectionError(`"pose" só vale para atores ("${m.id}").`);
           if (!POSE_NAMES.includes(verb.pose)) throw new DirectionError(`Pose desconhecida: ${verb.pose}.`);
           if (verb.emotion !== undefined && !EMOTIONS.includes(verb.emotion)) throw new DirectionError(`Emoção desconhecida: ${verb.emotion}.`);
-          const pos = (m.position as Vec3 | undefined) ?? ZERO, yaw = ((m.rotation as Vec3 | undefined) ?? ZERO)[1];
+          // Targets are world metres: resolve them from where the actor IS at this point of the story (after earlier move/turn verbs), not from where the cast placed it.
+          const here = (channel: 'position' | 'rotation') => tracks.get(`${m.id}|${channel}|`)?.current ?? startOf(m, channel);
+          const pos = here('position'), yaw = here('rotation')[1];
           const rest = handTargets('rest', pos, yaw), goal = handTargets(verb.pose, pos, yaw);
           animate(track(m.id, 'leftHand', undefined, 'smooth', rest.left), sourceId, index, at, goal.left, false);
           animate(track(m.id, 'rightHand', undefined, 'smooth', rest.right), sourceId, index, at, goal.right, false);
