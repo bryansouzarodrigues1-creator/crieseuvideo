@@ -1,6 +1,7 @@
 import { createFileRoute, ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { chromeIntentUrl, detectInAppBrowser, isAndroid } from '@/studio/auth/inAppBrowser';
 
 const StudioApp = lazy(() => import('@/studio/App'));
 
@@ -20,6 +21,19 @@ function StudioAccess() {
   const [status, setStatus] = useState<'loading'|'guest'|'authenticated'>('loading');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [embedded, setEmbedded] = useState<{ app: string; intent: string | null } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    const app = detectInAppBrowser(ua);
+    setEmbedded(app ? { app, intent: isAndroid(ua) ? chromeIntentUrl(window.location.href) : null } : null);
+  }, []);
+
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2500); }
+    catch { setError('Não foi possível copiar. Segure o endereço da página e copie manualmente.'); }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -71,6 +85,13 @@ function StudioAccess() {
       <p style={{color:'#d0bfc3',lineHeight:1.6,fontSize:15}}>
         Faça login com o Google para entrar no ambiente experimental do CrieSeuVideo.
       </p>
+      {embedded && status==='guest' && <div role="alert" style={{marginTop:16,padding:'14px 16px',borderRadius:13,background:'#3a2a12',border:'1px solid #8a6a2a',color:'#ffe9b8',fontSize:14,lineHeight:1.55}}>
+        <b>Você está no navegador interno do {embedded.app}.</b> O Google bloqueia o login aqui. Abra esta página no Chrome ou Safari para entrar.
+        <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
+          {embedded.intent && <a href={embedded.intent} style={{padding:'10px 14px',borderRadius:10,background:'#ffd27a',color:'#2b1d05',fontWeight:800,textDecoration:'none'}}>Abrir no Chrome</a>}
+          <button type="button" onClick={copyLink} style={{padding:'10px 14px',borderRadius:10,border:'1px solid #8a6a2a',background:'transparent',color:'#ffe9b8',fontWeight:700,cursor:'pointer'}}>{copied?'Link copiado':'Copiar link'}</button>
+        </div>
+      </div>}
       {status==='loading'
        ? <p role="status">Verificando sua conta…</p>
        : <button onClick={login} disabled={busy} type="button" style={{
