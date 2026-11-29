@@ -193,7 +193,17 @@ export function foregroundExtent(shapes: Shape[],authored=false): Box | null {
     }
     // Conservative swept bounds: all interpolated positions/scales lie within
     // the component-wise extrema, and rotation is bounded by a circumscribed radius.
-    if(s.motion?.length){
+    if(authored&&s.motion?.length&&s.anim==='none'&&!s.rot&&s.motion.every(p=>p.rotation===0)&&!['stamp','xmark','check'].includes(s.type)){
+      // Translation + nonrotating uniform scale are affine in the same eased
+      // interpolation parameter. Each box corner therefore reaches its extrema
+      // at the keys, even for a polygon whose pivot is far from its centre.
+      const base=b;
+      for(const p of s.motion){
+        const x0=s.x+(base.x0-s.x)*p.scale+p.dx,x1=s.x+(base.x1-s.x)*p.scale+p.dx;
+        const y0=s.y+(base.y0-s.y)*p.scale+p.dy,y1=s.y+(base.y1-s.y)*p.scale+p.dy;
+        b={x0:Math.min(b.x0,x0),x1:Math.max(b.x1,x1),y0:Math.min(b.y0,y0),y1:Math.max(b.y1,y1)};
+      }
+    }else if(s.motion?.length){
       const radius=Math.hypot(Math.max(Math.abs(b.x0-s.x),Math.abs(b.x1-s.x)),
         Math.max(Math.abs(b.y0-s.y),Math.abs(b.y1-s.y)));
       for(const pose of s.motion){
