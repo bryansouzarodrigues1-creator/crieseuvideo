@@ -641,16 +641,27 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   // hero placement: the whole group is scaled to fit the hero zone (headroom kept for the push-in and idle float)
   // and centred in it, so it can never reach the label slot above or the caption band below
   let ext = padRect(heroExtent(scene, u), 6 * u);
-  if(scene.visual==='custom'&&(depth||scene.camera&&scene.camera!=='static')){
+  const authored=scene.visual==='custom'&&scene.composition==='authored';
+  if(authored){
+    // Use the actual selected shot's endpoints instead of budgeting the
+    // maximum travel of every possible camera. Static layers still scale.
+    const shot=scene.camera??(depth?'slide_right':'static');
+    const layers=depth?(['back','middle','front'] as const):(['middle'] as const);
+    const base=ext;
+    for(const layer of layers)for(const at of [0,duration]){
+      const p=editorialCameraPose(shot,layer,at,duration,depth);
+      ext={x0:Math.min(ext.x0,base.x0*p.scale+p.x*u),x1:Math.max(ext.x1,base.x1*p.scale+p.x*u),
+        y0:Math.min(ext.y0,base.y0*p.scale+p.y*u),y1:Math.max(ext.y1,base.y1*p.scale+p.y*u)};
+    }
+  }else if(scene.visual==='custom'&&(depth||scene.camera&&scene.camera!=='static')){
     const k=EDITORIAL_CAMERA_MAX_SCALE,d=EDITORIAL_CAMERA_MAX_SHIFT*u;
     ext={x0:Math.min(ext.x0,ext.x0*k)-d,x1:Math.max(ext.x1,ext.x1*k)+d,
       y0:Math.min(ext.y0,ext.y0*k),y1:Math.max(ext.y1,ext.y1*k)};
   }
-  const authored=scene.visual==='custom'&&scene.composition==='authored';
   // Authored cuts and motion come from the director, not the stock entrance/exit animation.
   const push = authored?1:1 + Math.min(local, 8) * 0.008;
   const fixed=authored&&scene.framing?fixedEditorialPose(scene.framing,z.hero,u):undefined;
-  const sBase = fixed?.scale??Math.min(k, fitScale(ext, z.hero, Infinity) / 1.065), sSteady = sBase * push;
+  const sBase = fixed?.scale??Math.min(k, fitScale(ext, z.hero, Infinity) / (authored?1.015:1.065)), sSteady = sBase * push;
   const spot = fixed??centerIn(ext, z.hero, sSteady);
   // camera: whip-in from alternating sides, slow push-in, quick exit
   const enter = authored?1:pop(local, 0.05, 0.5), dir = index % 2 ? 1 : -1;
