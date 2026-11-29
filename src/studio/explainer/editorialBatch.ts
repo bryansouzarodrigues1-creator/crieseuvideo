@@ -1,0 +1,56 @@
+import type {ExplainerPlan} from './plan';
+import {actorContinuity} from './editorialActor';
+import {normalizeDirection,type EditorialDirection} from './editorialDirection';
+
+export const MAX_BLOCK_WORDS=32;
+export const MAX_BLOCK_CHARS=260;
+export const MAX_SCRIPT_CHARS=1500;
+const normalized=(s:string)=>s.trim().replace(/\s+/g,' ');
+export function splitEditorialScript(script:string):string[]{
+ const clean=normalized(script);
+ if(clean.length<4||clean.length>MAX_SCRIPT_CHARS)throw Error('Use de 4 a 1500 caracteres no roteiro.');
+ const parts:string[]=[];let current:string[]=[];
+ const flush=()=>{if(current.length){parts.push(current.join(' '));current=[];}};
+ for(const word of clean.split(' ')){
+  if(word.length>MAX_BLOCK_CHARS)throw Error('Há uma palavra longa demais no roteiro.');
+  if(current.length&&(current.length>=MAX_BLOCK_WORDS||current.join(' ').length+1+word.length>MAX_BLOCK_CHARS))flush();
+  current.push(word);
+  if(current.length>=18&&/[.!?…]$/.test(word))flush();
+ }
+ flush();
+ if(parts.length>1&&parts[parts.length-1].length<4){
+  const tail=parts.pop()!;const previous=parts.pop()!;
+  if(previous.length+1+tail.length<=MAX_BLOCK_CHARS&&previous.split(' ').length<MAX_BLOCK_WORDS)parts.push(previous+' '+tail);
+  else{const words=previous.split(' ');const moved=words.pop()!;if(!words.length||moved.length+1+tail.length>MAX_BLOCK_CHARS)throw Error('Não foi possível dividir o roteiro com segurança.');parts.push(words.join(' '),moved+' '+tail);}
+ }
+ if(parts.some(p=>p.length<4))throw Error('Bloco curto demais. Ajuste o roteiro.');
+ return parts;
+}
+export type EditorialBatch={script:string;parts:string[];engine:'2d'|'2.5d';aspect:'9:16'|'16:9';direction:EditorialDirection;plans:ExplainerPlan[]};
+export function startEditorialBatch(script:string,engine:EditorialBatch['engine'],aspect:EditorialBatch['aspect'],direction:unknown):EditorialBatch{
+ return {script:normalized(script),parts:splitEditorialScript(script),engine,aspect,direction:normalizeDirection(direction),plans:[]};
+}
+export function batchMatches(batch:EditorialBatch,script:string,engine:string,aspect:string,direction:unknown){
+ return batch.script===normalized(script)&&batch.engine===engine&&batch.aspect===aspect&&JSON.stringify(batch.direction)===JSON.stringify(normalizeDirection(direction));
+}
+export function acceptEditorialBlock(batch:EditorialBatch,plan:ExplainerPlan):EditorialBatch{
+ const expected=batch.parts[batch.plans.length];
+ if(!expected||plan.engine!==batch.engine||plan.aspect!==batch.aspect||!plan.scenes.length||normalized(plan.scenes.map(s=>s.text).join(' '))!==expected)throw Error('Bloco inválido: roteiro, formato ou motor divergente.');
+ const previous=batch.plans[0]?.styleResolved;
+ if(previous&&plan.styleResolved&&previous!==plan.styleResolved)throw Error('O estilo artístico mudou entre os blocos.');
+ const scenes=[...batch.plans.flatMap(p=>p.scenes),...plan.scenes];
+ if(scenes.length>40)throw Error('O projeto ultrapassou 40 cenas.');
+ const issues=actorContinuity(scenes.map(s=>s.drawing??[]));
+ if(issues.length)throw Error('A identidade dos personagens mudou: '+issues.join('; '));
+ return {...batch,plans:[...batch.plans,plan]};
+}
+export function batchPlan(batch:EditorialBatch):ExplainerPlan{
+ const first=batch.plans[0];
+ return {title:first?.title??'Novo projeto',aspect:batch.aspect,engine:batch.engine,direction:batch.direction,styleResolved:first?.styleResolved,styleSummary:first?.styleSummary,scenes:batch.plans.flatMap(p=>p.scenes)};
+}
+export function batchContinuity(batch:EditorialBatch){
+ const first=batch.plans[0],last=batch.plans.at(-1)?.scenes.at(-1);
+ const actors=new Map<string,unknown>();
+ for(const p of batch.plans)for(const s of p.scenes)for(const shape of s.drawing??[])if(shape.actor)actors.set(shape.actor.id,{id:shape.actor.id,style:shape.actor.style});
+ return {index:batch.plans.length+1,total:batch.parts.length,style:first?.styleResolved,summary:first?.styleSummary,previousText:last?.text,previousBackdrop:last?.backdrop?{top:last.backdrop.top,bottom:last.backdrop.bottom}:undefined,actors:[...actors.values()].slice(0,12)};
+}
