@@ -9,8 +9,8 @@ await mkdir(out,{recursive:true});
 const defaultScript='O quarto está quente. O ar-condicionado puxa o ar do ambiente. O fluido refrigerante absorve calor e o leva para fora. O ar volta mais frio. O aparelho não cria frio, ele transporta calor.';
 
 const supplied=live?JSON.parse(await readFile(out+'/plan.json','utf8')):null;
-if(live&&(!supplied?.plan?.scenes?.length||supplied.script!==defaultScript||supplied.plan.engine!=='2.5d'))throw Error('Accepted Gemini plan required; no manual fallback.');
-const script=defaultScript;
+if(live&&(!supplied?.plan?.scenes?.length||supplied.script!=='Uma geleira se move lentamente pela montanha. Ao longo do tempo, o gelo esculpe o vale.'||supplied.plan.engine!=='2.5d'||supplied.plan.styleResolved!=='documentary'))throw Error('Accepted Gemini plan required; no manual fallback.');
+const script=live?supplied.script:defaultScript;
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  const page=await browser.newPage({viewport:{width:412,height:915}});
@@ -70,7 +70,7 @@ try{
  assert.ok(Math.abs(result.voiceSeconds-result.timelineSeconds)<.001);
  assert.equal(result.frames,Math.round((result.timelineSeconds+.35)*30));
  assert.ok(Buffer.from(result.video,'base64').length>10000);
- await writeFile(out+'/ar-condicionado.'+result.extension,Buffer.from(result.video,'base64'));
+ await writeFile(out+'/'+(live?'documentario-geleira':'ar-condicionado')+'.'+result.extension,Buffer.from(result.video,'base64'));
  for(const [i,still] of result.stills.entries())await writeFile(out+'/scene-'+(i+1)+'.jpg',Buffer.from(still,'base64'));
- await writeFile(out+'/report.json',JSON.stringify({script,source:live?'accepted Gemini plan, real local Alex audio, production renderer and exporter':'manual authored storyboard, real local Alex audio, production renderer and exporter',voiceSeconds:result.voiceSeconds,timelineSeconds:result.timelineSeconds,frames:result.frames,fps:result.fps,extension:result.extension,review:result.review,providerRequests,limitations:live?'desktop Chromium; approximate word timings; visual quality requires review':'desktop Chromium; approximate word timings; not Gemini output'},null,2));
+ await writeFile(out+'/report.json',JSON.stringify({script,source:live?'accepted Gemini plan, real local Alex audio, production renderer and exporter':'manual authored storyboard, real local Alex audio, production renderer and exporter',direction:supplied?.plan?.direction??null,styleResolved:supplied?.plan?.styleResolved??null,styleSummary:supplied?.plan?.styleSummary??null,voiceSeconds:result.voiceSeconds,timelineSeconds:result.timelineSeconds,frames:result.frames,fps:result.fps,extension:result.extension,review:result.review,providerRequests,limitations:live?'desktop Chromium; approximate word timings; visual quality requires review':'desktop Chromium; approximate word timings; not Gemini output'},null,2));
 }finally{await browser.close();}
