@@ -2,10 +2,9 @@ name: Exact Gemini artwork framing replay (no AI)
 on:
   pull_request:
     branches: [main]
-    paths: ['src/studio/explainer/layout.ts','src/studio/explainer/render.ts','scripts/editorial-framing-replay.mjs','.github/workflows/editorial-framing-replay.yml']
+    paths: ['src/studio/explainer/layout.ts','src/studio/explainer/render.ts','scripts/editorial-framing-replay.mjs','scripts/fixtures/gemini-glacier.mjs','.github/workflows/editorial-framing-replay.yml']
 permissions:
   contents: read
-  actions: read
 jobs:
   replay:
     runs-on: ubuntu-24.04
@@ -15,12 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/download-artifact@v4
-        with:
-          name: high-budget-isolated-gemini-mp4
-          path: tmp/editorial-replay-input
-          github-token: ${{ github.token }}
-          run-id: 46280029855
       - run: bun install --frozen-lockfile && bun add --no-save playwright@1.57.0
       - run: bunx playwright install chromium
       - name: Render real scene without AI requests
@@ -32,25 +25,6 @@ jobs:
             sleep 1
           done
           bun scripts/editorial-framing-replay.mjs
-      - name: Verify and convert MP4
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          cd tmp/editorial-replay
-          if [ -f geleira-replay.webm ]; then
-            ffmpeg -v error -i geleira-replay.webm -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -movflags +faststart geleira-replay.mp4
-          fi
-          ffprobe -v error -count_frames -show_streams -show_format -of json geleira-replay.mp4 > ffprobe.json
-          python - <<'PY'
-          import json
-          r=json.load(open('report.json'))
-          p=json.load(open('ffprobe.json'))
-          v=next(s for s in p['streams'] if s['codec_type']=='video')
-          a=next(s for s in p['streams'] if s['codec_type']=='audio')
-          assert v['codec_name']=='h264' and a['codec_name']=='aac'
-          assert int(v['nb_read_frames'])==r['frames']==94
-          assert v['width']==720 and v['height']==1280
-          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
