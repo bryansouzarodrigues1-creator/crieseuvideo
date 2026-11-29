@@ -1,0 +1,33 @@
+name: Exact Gemini artwork framing replay (no AI)
+on:
+  pull_request:
+    branches: [main]
+    paths: ['src/studio/explainer/layout.ts','src/studio/explainer/render.ts','scripts/editorial-framing-replay.mjs','scripts/fixtures/gemini-glacier.mjs','.github/workflows/editorial-framing-replay.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile && bun add --no-save playwright@1.57.0
+      - run: bunx playwright install chromium
+      - name: Render real scene without AI requests
+        run: |
+          mkdir -p tmp/editorial-replay
+          bunx vite --host 127.0.0.1 --port 4198 --strictPort >tmp/editorial-replay/vite.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4198/ >/dev/null; then break; fi
+            sleep 1
+          done
+          bun scripts/editorial-framing-replay.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-framing-exact-replay
+          path: tmp/editorial-replay/
+          retention-days: 7
