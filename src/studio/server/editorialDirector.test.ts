@@ -62,3 +62,21 @@ describe('compact creative contract',()=>{
   expect(prompt.length).toBeLessThan(8000);
  });
 });
+
+describe('immersive authored 2.5D stage',()=>{
+ it('preserves opt-in stage and describes the actual canvas dimensions',async()=>{
+  const provider=vi.fn(async(_prompt:string)=>answer({styleResolved:'documentary',scenes:[{...scene(script),stage:'immersive'}]}));
+  const res=await directEditorialPlan({},script,'9:16',true,provider);
+  expect(res.status).toBe(200);
+  expect((await res.json()).plan.scenes[0].stage).toBe('immersive');
+  expect(provider.mock.calls[0][0]).toContain('x -315..315, y -560..560');
+  const wide=await directEditorialPlan({},script,'16:9',true,provider);
+  expect(wide.status).toBe(200);
+  expect(provider.mock.calls[1][0]).toContain('x -560..560, y -315..315');
+ });
+ it('rejects contradictory camera framing',async()=>{
+  const res=await directEditorialPlan({},script,'9:16',true,async()=>answer({scenes:[{...scene(script),stage:'immersive',framing:{x:0,y:0,zoom:1}}]}));
+  expect(res.status).toBe(502);
+  expect((await res.json()).code).toBe('invalid_stage');
+ });
+});
