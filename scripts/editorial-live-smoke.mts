@@ -35,7 +35,7 @@ const response=await directEditorialPlan({mode:'creative',direction,continuity:b
  return askGeminiForEditorial(prompt);
 });
 const result=await response.json();
-await report({status:response.ok?'accepted':'rejected',calls,metadataStatus,promptCharacters,durationMs:Date.now()-started,httpStatus:response.status,code:result.code??null,model,thinkingLevel:'high',styleResolved:result.plan?.styleResolved??null,styleSummary:result.plan?.styleSummary??null});
+await report({status:response.ok?'accepted':'rejected',calls,metadataStatus,promptCharacters,durationMs:Date.now()-started,httpStatus:response.status,code:result.code??null,model,thinkingLevel:'high',styleResolved:result.plan?.styleResolved??null,styleSummary:result.plan?.styleSummary??null,usage:result.usage??null});
 if(!response.ok||calls!==1||result.source!=='gemini')throw Error('Gemini did not produce an accepted plan; no fallback.');
 const plan=batchPlan(acceptEditorialBlock(batch,result.plan));
 if(plan.styleResolved!=='documentary')throw Error('Automatic documentary direction was not recognized.');

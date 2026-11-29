@@ -47,12 +47,12 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
       billing_required:'Este acesso requer faturamento. A geração foi interrompida sem acionar outro provedor.',
       model_unavailable:'O modelo não está disponível para esta chave. O administrador pode configurar outro Gemini Flash High.',
       timeout:'O Google não respondeu dentro do limite. O roteiro foi preservado.',
-      truncated_response:'A resposta ficou incompleta. Divida o roteiro em partes menores.',
+      truncated_response:'O Gemini atingiu o teto de tokens de raciocínio e resposta. Nenhuma cena incompleta foi aceita.',
       not_configured:'A chave Gemini não está configurada no servidor.',
       unauthorized:'A chave Gemini não foi aceita pelo Google.',
       forbidden:'O Google não autorizou o uso do modelo com esta chave.'
     };
-    return Response.json({error:(messages[answer.problem]??'Gemini High não respondeu: '+answer.problem)+ ' Nenhuma tentativa adicional ou fallback foi acionado.',provider:'gemini',code:answer.problem,model:answer.model,thinkingLevel:answer.thinkingLevel},{status:503});
+    return Response.json({error:(messages[answer.problem]??'Gemini High não respondeu: '+answer.problem)+ ' Nenhuma tentativa adicional ou fallback foi acionado.',provider:'gemini',code:answer.problem,model:answer.model,thinkingLevel:answer.thinkingLevel,usage:answer.usage},{status:503});
   }
   const raw=parseJson(answer.text);
   if(!raw || !Array.isArray(raw.scenes) || !raw.scenes.length || raw.scenes.length>40 ||
@@ -85,5 +85,5 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
   plan.direction=requested;
   plan.styleResolved=requested.style!=='auto'?requested.style:(EDITORIAL_STYLES.slice(1) as readonly unknown[]).includes(raw.styleResolved)?raw.styleResolved:undefined;
   plan.styleSummary=typeof raw.styleSummary==='string'?raw.styleSummary.trim().slice(0,180):undefined;
-  return Response.json({plan,source:"gemini",model:answer.model,thinkingLevel:answer.thinkingLevel,motionAudit:motionAudit(plan)});
+  return Response.json({plan,source:"gemini",model:answer.model,thinkingLevel:answer.thinkingLevel,usage:answer.usage,motionAudit:motionAudit(plan)});
 }

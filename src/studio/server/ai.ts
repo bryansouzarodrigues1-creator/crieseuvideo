@@ -114,7 +114,7 @@ async function askGemini(
   prompt: string, onProblem?: (reason: ProviderProblem, diagnostic?:GeminiErrorDiagnostic) => void,
   responseSchema?:Record<string,unknown>,
   modelChoice:GeminiModelChoice='default', forceHigh=false,
-  images:readonly string[]=[],timeoutMs=60000
+  images:readonly string[]=[],timeoutMs=60000,maxOutputTokens=8192, onUsage?:(usage:GeminiUsage)=>void
 ): Promise<string | null> {
   const model = resolveGeminiModel(modelChoice);
   const key = process.env.GEMINI_API_KEY;
@@ -137,7 +137,7 @@ async function askGemini(
             responseMimeType: "application/json",
             ...(responseSchema?{responseSchema}:{}),
             ...((responseSchema||forceHigh)&&(model==='gemini-3.6-flash'||model==='gemini-3.8-flash')
-              ?{thinkingConfig:{thinkingLevel:'high'},maxOutputTokens:8192}:{}),
+              ?{thinkingConfig:{thinkingLevel:'high'},maxOutputTokens}:{}),
           },
         }),
       },
@@ -152,6 +152,7 @@ async function askGemini(
     }
     const data = await res.json();
     const candidate=data.candidates?.[0];
+    onUsage?.(readGeminiUsage(data));
     if(candidate?.finishReason==='MAX_TOKENS'){
       onProblem?.('truncated_response');return null;
     }
@@ -243,16 +244,25 @@ export async function ask3DWorldAi(
 }
 
 /** Direct-only director: no paid fallback, no hidden retry. */
+export type GeminiUsage={finishReason?:string;promptTokens?:number;thoughtTokens?:number;outputTokens?:number;totalTokens?:number};
+function readGeminiUsage(data:any):GeminiUsage{
+ const n=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0?v:undefined;
+ const u=data?.usageMetadata;
+ const reason=data?.candidates?.[0]?.finishReason;
+ return {finishReason:typeof reason==='string'&&/^[A-Z_]{1,40}$/.test(reason)?reason:undefined,promptTokens:n(u?.promptTokenCount),thoughtTokens:n(u?.thoughtsTokenCount),outputTokens:n(u?.candidatesTokenCount),totalTokens:n(u?.totalTokenCount)};
+}
+export const EDITORIAL_OUTPUT_TOKENS=32768;
 export type EditorialGeminiModel='gemini-3.6-flash'|'gemini-3.8-flash';
 /** Server-only choice; never downgrade reasoning or fall back automatically. */
 export function editorialGeminiModel():EditorialGeminiModel {
   return process.env.GEMINI_EDITORIAL_MODEL==='gemini-3.8-flash'?'gemini-3.8-flash':'gemini-3.6-flash';
 }
-export async function askGeminiForEditorial(prompt:string): Promise<{text:string|null;problem:ProviderProblem;model:string;thinkingLevel:'high'}> {
+export async function askGeminiForEditorial(prompt:string): Promise<{text:string|null;problem:ProviderProblem;model:string;thinkingLevel:'high';usage?:GeminiUsage}> {
   let problem:ProviderProblem='invalid_response';
   const model=editorialGeminiModel();
-  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true,[],120000);
-  return {text,problem,model,thinkingLevel:'high' as const};
+  let usage:GeminiUsage|undefined;
+  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true,[],120000,EDITORIAL_OUTPUT_TOKENS,u=>{usage=u;});
+  return {text,problem,model,thinkingLevel:'high' as const,usage};
 }
 
 /** Opt-in only; no automatic fallback, no retries, no video upload. */

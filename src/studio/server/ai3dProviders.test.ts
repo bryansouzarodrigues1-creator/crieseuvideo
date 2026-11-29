@@ -260,3 +260,19 @@ describe('editorial High model recovery',()=>{
   }finally{if(saved===undefined)delete process.env.GEMINI_EDITORIAL_MODEL;else process.env.GEMINI_EDITORIAL_MODEL=saved;}
  });
 });
+
+describe('editorial token budget',()=>{
+ it('preserves High with a larger output cap, reports only numeric usage, rejects partial JSON',async()=>{
+  process.env.GEMINI_API_KEY='mock-gemini';
+  const fetchMock=vi.fn(async(_url:string|URL|Request,_init:RequestInit)=>Response.json({candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'incomplete'}]}}],usageMetadata:{promptTokenCount:100,thoughtsTokenCount:31000,candidatesTokenCount:1000,totalTokenCount:32100,secret:'never expose'}}));
+  vi.stubGlobal('fetch',fetchMock);
+  const result=await askGeminiForEditorial('cena');
+  expect(result.text).toBeNull();
+  expect(result.problem).toBe('truncated_response');
+  expect(result.usage).toEqual({finishReason:'MAX_TOKENS',promptTokens:100,thoughtTokens:31000,outputTokens:1000,totalTokens:32100});
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const payload=JSON.parse(String(fetchMock.mock.calls[0][1].body));
+  expect(payload.generationConfig.maxOutputTokens).toBe(32768);
+  expect(payload.generationConfig.thinkingConfig).toEqual({thinkingLevel:'high'});
+ });
+});
