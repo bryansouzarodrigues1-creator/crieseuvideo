@@ -11,3 +11,12 @@ export function fixedEditorialPose(frame:EditorialFraming,zone:{x0:number;y0:num
  const scale=Math.min((zone.x1-zone.x0)/(840*u),(zone.y1-zone.y0)/(720*u))*frame.zoom;
  return {scale,x:(zone.x0+zone.x1)/2+frame.x*u*scale,y:(zone.y0+zone.y1)/2-70*u*scale+frame.y*u*scale};
 }
+
+/** Full-frame authored world: one uniform unit for every layer and object.
+ * Long edge is 1120 design units; the short edge follows the output aspect.
+ * Environment can bleed off-screen; captions remain in their own screen space.
+ */
+export function immersiveStagePose(w:number,h:number){
+ const unit=Math.max(w,h)/1120;
+ return {x:w/2,y:h/2,unit,halfWidth:w/(2*unit),halfHeight:h/(2*unit)};
+}
