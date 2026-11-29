@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { layoutDrawing, shapeBox, SAFE } from './layout';
+import { layoutDrawing, shapeBox, SAFE, foregroundExtent } from './layout';
 import type { Shape } from './drawing';
 const S = (o: Partial<Shape>): Shape => ({ type: 'circle', x: 0, y: 0, anim: 'pop', delay: 0, ...o } as Shape);
 
@@ -48,4 +48,21 @@ describe('drawing layout', () => {
     const many = Array.from({ length: 10 }, (_, i) => S({ type: 'circle', x: -380 + i * 85, y: 0, r: 30 }));
     expect(layoutDrawing(many).length).toBe(6);
   });
+});
+
+describe('authored moving polygon framing',()=>{
+ it('does not reserve a full rotation for a sliding polygon',()=>{
+  const s=S({type:'poly',x:0,y:0,points:[[-180,-240],[60,-240],[220,120],[-220,430]],anim:'none',depth:'middle',motion:[
+   {time:0,dx:0,dy:0,scale:1,rotation:0,opacity:1,ease:'linear'},
+   {time:2,dx:40,dy:30,scale:1,rotation:0,opacity:1,ease:'linear'}
+  ]});
+  expect(foregroundExtent([s],true)).toEqual({x0:-220,y0:-240,x1:260,y1:460});
+ });
+ it('keeps the conservative envelope for rotating art',()=>{
+  const s=S({type:'poly',x:0,y:0,points:[[-180,-240],[60,-240],[220,120],[-220,430]],anim:'none',depth:'middle',motion:[
+   {time:0,dx:0,dy:0,scale:1,rotation:0,opacity:1,ease:'linear'},
+   {time:2,dx:40,dy:30,scale:1,rotation:90,opacity:1,ease:'linear'}
+  ]});
+  expect(foregroundExtent([s],true)!.x1).toBeGreaterThan(480);
+ });
 });
