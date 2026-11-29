@@ -1,7 +1,7 @@
 import {drawEditorialActor} from './editorialActor';
 import {paintTexture} from './editorialTextures';
 import {materialFill,drawContactShadow} from './editorialMaterials';
-import {fixedEditorialPose} from './editorialFraming';
+import {fixedEditorialPose,immersiveStagePose} from './editorialFraming';
 import {groupPose,groupPoint,type EditorialGroup} from './editorialGroups';
 import {drawEditorialBackdrop} from './editorialBackdrop';
 import {editorialCameraPose,EDITORIAL_CAMERA_MAX_SCALE,EDITORIAL_CAMERA_MAX_SHIFT} from './editorialCamera';
@@ -638,6 +638,27 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   const portrait = h > w, k = portrait ? 1.15 : 0.9;
   const outerLabel = !!scene.label && !LABEL_IN_PROP.has(scene.visual);
   const z = frameZones(w, h, outerLabel);
+  if(depth&&scene.visual==='custom'&&scene.composition==='authored'&&scene.stage==='immersive'){
+    // A single full-frame world for scenery, actors and all linked objects.
+    // Do not shrink the world to accommodate distant scenery or motion bounds.
+    const pose=immersiveStagePose(w,h);
+    c.save();
+    c.beginPath();c.rect(0,0,w,h);c.clip();
+    c.translate(pose.x,pose.y);
+    drawHero(c,scene,local,t,pose.unit,talk,wd?.since??1,true,duration);
+    c.restore();
+    if(pass==='art')return;
+    // Subtle gradient scrim, not a rectangular card: readability without
+    // breaking the image. Keep captions in the original platform-safe zone.
+    const scrim=c.createLinearGradient(0,z.caption.y0-h*.08,0,h);
+    scrim.addColorStop(0,'rgba(0,0,0,0)');
+    scrim.addColorStop(.6,'rgba(0,0,0,.55)');
+    scrim.addColorStop(1,'rgba(0,0,0,.7)');
+    c.fillStyle=scrim;c.fillRect(0,z.caption.y0-h*.08,w,h-z.caption.y0+h*.08);
+    if(outerLabel)badge(c,scene.label!.toUpperCase(),w/2,(z.label.y0+z.label.y1)/2,u,pop(local,.5),0,'#FFFFFF');
+    caption(c,scene,local,z,u);
+    return;
+  }
   // hero placement: the whole group is scaled to fit the hero zone (headroom kept for the push-in and idle float)
   // and centred in it, so it can never reach the label slot above or the caption band below
   let ext = padRect(heroExtent(scene, u), 6 * u);
