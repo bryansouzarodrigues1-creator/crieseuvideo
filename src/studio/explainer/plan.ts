@@ -22,6 +22,8 @@ export interface ExplainerScene {
   camera?: EditorialShot;
   framing?: EditorialFraming;
   composition?: 'authored';
+  /** Opt-in full-frame world; old scenes retain the safe hero composition. */
+  stage?: 'immersive';
   groups?: EditorialGroup[];
   backdrop?: EditorialBackdrop;
   chat?: string;
@@ -155,6 +157,7 @@ export function normalizePlan(raw: any, script: string, aspect: '9:16' | '16:9')
       camera: normalizeEditorialShot(s.camera),
       framing: normalizeEditorialFraming(s.framing),
       composition: s.composition==='authored'?'authored':undefined,
+      stage: visual==='custom'&&s.composition==='authored'&&s.stage==='immersive'?'immersive':undefined,
       groups: s.composition==='authored'?validGroups:undefined,
       backdrop: normalizeBackdrop(s.backdrop),
       chat: str(s.chat, 120),
