@@ -4,7 +4,7 @@ import {askGeminiForEditorial,editorialGeminiModel} from '../src/studio/server/a
 import {startEditorialBatch,batchContinuity,acceptEditorialBlock,batchPlan} from '../src/studio/explainer/editorialBatch';
 const dir='tmp/editorial-live-proof';
 await mkdir(dir,{recursive:true});
-const script='Uma geleira se move lentamente pela montanha. Ao longo do tempo, o gelo esculpe o vale.';
+const script='Uma geleira desce lentamente pelo vale.';
 const direction={style:'auto',brief:'Documentário de natureza, reconstrução de geleira entre montanhas, cores frias, planos de profundidade, movimento de gelo e sem apresentador.'};
 let calls=0,promptCharacters=0;
 const key=process.env.GEMINI_API_KEY;
@@ -31,12 +31,22 @@ if(batch.parts.length!==1)throw Error('Expected one short documentary block.');
 const started=Date.now();
 const response=await directEditorialPlan({mode:'creative',direction,continuity:batchContinuity(batch)},batch.parts[0],'9:16',true,async prompt=>{
  if(++calls!==1)throw Error('Second provider call blocked.');
- promptCharacters=prompt.length;
- return askGeminiForEditorial(prompt);
+ // Isolation experiment: same provider and production plan validator, only the
+ // synthetic one-scene prompt is shortened. Not the regular product prompt.
+ const isolated=[
+ 'Crie UMA cena documental 2.5D vertical mostrando gelo descendo entre montanhas. Sem apresentador.',
+ 'Retorne JSON {title,styleResolved:"documentary",styleSummary,scenes:[{text,visual:"custom",composition:"authored",mood:"neutral",palette:"teal",camera:"static",backdrop:{top,bottom,elements:[]},drawing:[]}]}',
+ 'text literal: '+JSON.stringify(script),
+ 'Cores #RRGGBB. Fundo: elementos poly com points [[x,y],...] e color em coordenadas 0..1000. Desenho: poly{type:"poly",points,color,depth,strokeWidth:0,anim:"none"}; rect/ellipse com x,y,w,h. Arte x -420..420, y -290..430. depth back/middle/front. Crie montanhas, rocha e geleira reconhecíveis em camadas, em tamanho grande. Não use modelos prontos.',
+ 'Mova a geleira com motion:[{time:0,dx:0,dy:0},{time:2,dx:40,dy:30,ease:"linear"}] e anim:"none". Mantenha a rocha fixa. Somente JSON válido.'
+ ].join('\n');
+ promptCharacters=isolated.length;
+ return askGeminiForEditorial(isolated);
 });
 const result=await response.json();
-await report({status:response.ok?'accepted':'rejected',calls,metadataStatus,promptCharacters,durationMs:Date.now()-started,httpStatus:response.status,code:result.code??null,model,thinkingLevel:'high',styleResolved:result.plan?.styleResolved??null,styleSummary:result.plan?.styleSummary??null});
+await report({status:response.ok?'accepted':'rejected',calls,metadataStatus,promptCharacters,experiment:'isolated_one_scene',durationMs:Date.now()-started,httpStatus:response.status,code:result.code??null,model,thinkingLevel:'high',styleResolved:result.plan?.styleResolved??null,styleSummary:result.plan?.styleSummary??null});
 if(!response.ok||calls!==1||result.source!=='gemini')throw Error('Gemini did not produce an accepted plan; no fallback.');
 const plan=batchPlan(acceptEditorialBlock(batch,result.plan));
+if(plan.scenes.length!==1)throw Error('Expected one actual authored scene.');
 if(plan.styleResolved!=='documentary')throw Error('Automatic documentary direction was not recognized.');
 await writeFile(dir+'/plan.json',JSON.stringify({script,plan},null,2));
