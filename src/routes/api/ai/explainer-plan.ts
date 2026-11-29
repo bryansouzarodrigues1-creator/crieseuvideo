@@ -8,6 +8,7 @@ import { ATTACHMENT_GUIDE } from "@/studio/explainer/editorialGroups";
 import { createFileRoute } from "@tanstack/react-router";
 import { askGeminiForEditorialReview, parseJson } from "@/studio/server/ai";
 import { normalizePlan } from "@/studio/explainer/plan";
+import { dailyLimit, refund, reserve, supabaseQuotaStore } from "@/studio/server/freeQuota";
 
 const active = new Set<string>();
 const nextAllowed = new Map<string, number>();
@@ -36,7 +37,18 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
         if(active.size>=3 || nextAllowed.size>=2000)
           return Response.json({error:"O diretor está ocupado."},{status:429});
         active.add(userId);nextAllowed.set(userId,now+60000);
+        // Free beta: durable per-user daily limit (survives restarts and other instances).
+        // Failed generations are refunded below; if the counter cannot be read we fail closed.
+        const quotaStore=supabaseQuotaStore(supabaseAdmin);
+        let slot:string|null=null,keepSlot=false;
         try {
+          if(!reviewing){
+            const limit=dailyLimit(process.env.EDITORIAL_DAILY_LIMIT);
+            let taken;
+            try{taken=await reserve(quotaStore,'editorial',userId,limit);}catch{return Response.json({error:'Controle de cota indisponível. Tente novamente em instantes; nenhuma geração foi consumida.',code:'quota_unavailable'},{status:503});}
+            if(!taken.ok)return Response.json({error:limit===0?'O beta gratuito está temporariamente fechado.':`Você usou as ${taken.limit} direções gratuitas de hoje. A cota renova à meia-noite (horário de Brasília). O roteiro foi preservado.`,code:'daily_quota',used:taken.used,limit:taken.limit},{status:429});
+            slot=taken.id;
+          }
           const aspect=body.aspect==="16:9"?"16:9":"9:16";
           const depth=body.engine==="2.5d";
           if(reviewing){
@@ -71,8 +83,13 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
             try{applySceneEdits(scene,raw.edits);}catch{return Response.json({error:'Gemini propôs alteração fora das regras do motor.'},{status:502});}
             return Response.json({summary:raw.summary.slice(0,600),edits:raw.edits,provider:'gemini'});
           }
-          return await directEditorialPlan(body,script,aspect,depth);
-        } finally {active.delete(userId);}
+          const response=await directEditorialPlan(body,script,aspect,depth);
+          keepSlot=response.ok;
+          return response;
+        } finally {
+          active.delete(userId);
+          if(slot&&!keepSlot)await refund(quotaStore,slot).catch(()=>{});
+        }
       }
     }
   }
