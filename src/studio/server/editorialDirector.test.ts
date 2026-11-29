@@ -57,9 +57,8 @@ describe('compact creative contract',()=>{
   expect(prompt).not.toContain('Objetos NUNCA se sobrepõem');
   expect(prompt).not.toContain('no máximo 6 objetos');
   expect(prompt).toContain('Reconstrução cinematográfica');
-  expect(prompt).toContain('attachment:');
-  expect(prompt).toContain('grip:');
-  expect(prompt.length).toBeLessThan(8000);
+  expect(prompt).not.toContain('grip:');
+  expect(prompt.length).toBeLessThan(3000);
  });
 });
 
@@ -78,5 +77,18 @@ describe('immersive authored 2.5D stage',()=>{
   const res=await directEditorialPlan({},script,'9:16',true,async()=>answer({scenes:[{...scene(script),stage:'immersive',framing:{x:0,y:0,zoom:1}}]}));
   expect(res.status).toBe(502);
   expect((await res.json()).code).toBe('invalid_stage');
+ });
+});
+
+describe('focused production direction',()=>{
+ it('includes character interaction only for relevant requests and preserves exact script',async()=>{
+  const text='O funcionário pega uma caixa e entrega ao chefe.';
+  const provider=vi.fn(async(_prompt:string)=>answer({styleResolved:'story',scenes:[scene(text)]}));
+  const res=await directEditorialPlan({direction:{style:'story',brief:'Dois personagens em uma oficina'}},text,'9:16',true,provider);
+  expect(res.status).toBe(200);
+  const prompt=provider.mock.calls[0][0];
+  expect(prompt).toContain('attachment:');expect(prompt).toContain('grip:');expect(prompt).toContain('type:"actor"');
+  expect(prompt).toContain(text);expect(prompt.length).toBeLessThan(4000);
+  expect(provider).toHaveBeenCalledTimes(1);
  });
 });
