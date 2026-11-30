@@ -243,7 +243,7 @@ function LaunchV2() {
         <div className="csv2-status-grid">
           <div className="csv2-status-item"><span className="csv2-status-bullet csv2-status-ready"/><b>Editor 2D</b><p>Roteiro, prévia e exportação já implementados; seguimos aprimorando a qualidade.</p></div>
           <div className="csv2-status-item"><span className="csv2-status-bullet csv2-status-work"/><b>Animação 3D</b><p>Modos experimentais em desenvolvimento e avaliação visual.</p></div>
-          <div className="csv2-status-item"><span className="csv2-status-bullet csv2-status-work"/><b>Pagamentos e planos</b><p>Em testes. Preços e condições serão apresentados após a homologação.</p></div>
+          <div className="csv2-status-item"><span className="csv2-status-bullet csv2-status-work"/><b>Beta gratuito e planos</b><p>A abertura será um beta gratuito, com limite diário de gerações por conta. Os planos pagos virão depois, com preços e condições apresentados após a homologação.</p></div>
         </div>
       </section>
 
@@ -253,7 +253,7 @@ function LaunchV2() {
             <div className="csv2-launch-flag"><Clock3 size={17}/> ANOTE A DATA</div>
             <h2>O começo está <span>mais perto.</span></h2>
             <p>Estamos trabalhando para abrir a próxima fase do CrieSeuVideo em <strong>5 de dezembro de 2026, às 19h</strong> (horário de Brasília).</p>
-            <small>Data prevista e sujeita aos testes finais de qualidade, login e pagamentos.</small>
+            <small>Data prevista e sujeita aos testes finais de qualidade, login e limites do beta. Ainda não há cobrança.</small>
           </div>
           <div className="csv2-launch-timer">
             <p>CONTAGEM REGRESSIVA</p>

@@ -16,10 +16,19 @@ export function LocalVoiceSettings({text,disabled=false,onAudio}:{text:string;di
   const [note,setNote]=useState('');
   const [token,setToken]=useState('');
   const [generating,setGenerating]=useState(false);
+  const [alexReady,setAlexReady]=useState<boolean|null>(null);
   const active=useRef<SpeechSynthesisUtterance|null>(null);
   const browserAbort=useRef<AbortController|null>(null);
   const currentText=useRef(text);currentText.current=text;
   useEffect(()=>()=>browserAbort.current?.abort(),[]);
+  // The neural Alex bundle is optional hosting. Offer the button only when this site really has it.
+  useEffect(()=>{
+    const probe=new AbortController();
+    fetch('/alex-local/manifest.json',{signal:probe.signal,credentials:'same-origin',redirect:'error',cache:'no-store'})
+      .then(r=>setAlexReady(r.ok&&!!r.headers.get('content-type')?.includes('json')&&typeof Worker!=='undefined'&&typeof WebAssembly!=='undefined'))
+      .catch(()=>{if(!probe.signal.aborted)setAlexReady(false);});
+    return ()=>probe.abort();
+  },[]);
   useEffect(()=>{
     if(!('speechSynthesis' in window))return;
     const synth=window.speechSynthesis;
@@ -103,16 +112,22 @@ export function LocalVoiceSettings({text,disabled=false,onAudio}:{text:string;di
       <Button type="button" size="sm" variant="ghost" onClick={stop} disabled={!selected}>Parar</Button>
     </div>
     {onAudio&&<div style={{display:'grid',gap:8,marginTop:12}}>
-      <strong>Kokoro Alex · voz neural no navegador (experimental)</strong>
-      <p className="explainer-sub">Sem servidor no computador, quando o pacote local estiver disponibilizado. Modelo de cerca de 295 MB; use Wi-Fi. Compatibilidade em Android ainda em validação.</p>
-      <Button type="button" size="sm" disabled={disabled||generating||!text.trim()||text.length>1500} onClick={()=>void generateBrowserAlex()}>Gerar Alex neste aparelho</Button>
-      {generating&&<Button type="button" size="sm" variant="outline" onClick={()=>browserAbort.current?.abort()}>Cancelar geração no navegador</Button>}
-      <strong>Kokoro Alex · servidor local alternativo</strong>
-      <p className="explainer-sub">Requer o servidor Kokoro no mesmo computador. Não é uma API remota. O controle de tom acima só afeta a prévia do aparelho.</p>
-      <label>Token local <input type="password" autoComplete="off" value={token} disabled={generating||disabled} onChange={e=>setToken(e.target.value)} placeholder="Token exibido pelo servidor"/></label>
-      <Button type="button" size="sm" disabled={disabled||generating||!token.trim()||!text.trim()||text.length>1500} onClick={()=>void generateAlex()}>{generating?'Gerando áudio…':'Gerar narração Alex para o vídeo'}</Button>
+      <strong>Voz Alex (neural, no seu aparelho)</strong>
+      {alexReady
+        ?<>
+          <p className="explainer-sub">A voz é gerada no próprio aparelho, sem enviar o roteiro a nenhum servidor. O primeiro uso baixa cerca de 295 MB; use Wi-Fi. Em celulares com pouca memória pode falhar; nesse caso, importe seu áudio.</p>
+          <Button type="button" size="sm" disabled={disabled||generating||!text.trim()||text.length>1500} onClick={()=>void generateBrowserAlex()}>Gerar Alex neste aparelho</Button>
+          {generating&&<Button type="button" size="sm" variant="outline" onClick={()=>browserAbort.current?.abort()}>Cancelar geração</Button>}
+        </>
+        :<p className="explainer-sub">{alexReady===null?'Verificando disponibilidade…':'A voz Alex ainda não está disponível neste site. Para ter narração no vídeo, importe um arquivo de áudio seu.'}</p>}
+      <details>
+        <summary>Avançado: servidor Kokoro no computador</summary>
+        <p className="explainer-sub">Para desenvolvedores. Requer o servidor Kokoro rodando no mesmo computador; não é uma API remota. O controle de tom acima só afeta a prévia do aparelho.</p>
+        <label>Token local <input type="password" autoComplete="off" value={token} disabled={generating||disabled} onChange={e=>setToken(e.target.value)} placeholder="Token exibido pelo servidor"/></label>
+        <Button type="button" size="sm" disabled={disabled||generating||!token.trim()||!text.trim()||text.length>1500} onClick={()=>void generateAlex()}>{generating?'Gerando áudio…':'Gerar narração Alex para o vídeo'}</Button>
+        <p className="explainer-sub">ElevenLabs Pro: bloqueado até validação de licença, saldo e cotas. Nenhuma cobrança automática.</p>
+      </details>
     </div>}
-    <p className="explainer-sub">ElevenLabs Pro: bloqueado até validação de licença, saldo e cotas. Nenhuma cobrança automática.</p>
     {note&&<p className="explainer-sub" role="status">{note}</p>}
   </section>;
 }
