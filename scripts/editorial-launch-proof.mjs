@@ -9,7 +9,7 @@ await mkdir(out,{recursive:true});
 const defaultScript="Imagine entrar em um quarto abafado, ligar o ar-condicionado e sentir o ambiente mudar. O aparelho puxa o ar quente do quarto e faz esse ar passar por uma serpentina fria. O fluido refrigerante absorve parte desse calor e circula por tubos até a unidade externa. O compressor ajuda a transportar o calor, que é liberado do lado de fora. Dentro do quarto, o ventilador devolve o ar resfriado e o ciclo continua. Por isso, o aparelho não cria frio do nada. Ele retira calor de um lugar e leva para outro.";
 
 const supplied=live?JSON.parse(await readFile(out+'/plan.json','utf8')):null;
-if(live&&(!supplied?.plan?.scenes?.length||supplied.script!=='Uma geleira desce lentamente pelo vale.'||supplied.plan.engine!=='2.5d'||supplied.plan.styleResolved!=='documentary'))throw Error('Accepted Gemini plan required; no manual fallback.');
+if(live&&(!supplied?.plan?.scenes?.length||supplied.source!=='gemini'||supplied.plan.engine!=='2.5d'||!supplied.plan.styleResolved||supplied.plan.scenes.map(s=>s.text).join(' ')!==supplied.script))throw Error('Accepted Gemini plan required; no manual fallback.');
 const script=live?supplied.script:defaultScript;
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
