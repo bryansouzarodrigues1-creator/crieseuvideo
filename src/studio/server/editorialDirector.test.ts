@@ -108,3 +108,22 @@ describe('one-scene production clock',()=>{
   expect((await invalid.json()).code).toBe('invalid_action_clock');
  });
 });
+
+describe('compact single-scene narration cues',()=>{
+ it('provides word positions, delayed reveal and continuity in one provider call',async()=>{
+  const text='O aparelho liga e o ar esfria.';
+  const provider=vi.fn(async(_prompt:string)=>answer({styleResolved:'science',scenes:[scene(text)]}));
+  const continuity={sceneMode:'single',index:2,total:3,style:'science',previousText:'O quarto está quente.'};
+  const res=await directEditorialPlan({continuity},text,'9:16',true,provider);
+  expect(res.status).toBe(200);
+  expect(provider).toHaveBeenCalledTimes(1);
+  const prompt=provider.mock.calls[0][0];
+  expect(prompt).toContain('0.00=O');
+  expect(prompt).toMatch(/\d\.\d{2}=liga/);
+  expect(prompt).toContain('opacity:0 em time:0');
+  expect(prompt).toContain('chave imediatamente anterior');
+  expect(prompt).toContain('O quarto está quente.');
+  expect(prompt).toContain('Preserve styleResolved');
+  expect(prompt.length).toBeLessThan(3500);
+ });
+});
