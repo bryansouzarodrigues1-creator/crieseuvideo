@@ -39,7 +39,7 @@ const started=Date.now();
 const response=await directEditorialPlan({mode:'creative',direction,continuity:batchContinuity(batch)},batch.parts[index],'9:16',true,async prompt=>{
  if(++calls!==1)throw Error('Second provider call blocked.');
  promptCharacters=prompt.length;
- return askGeminiForEditorial(prompt);
+ return askGeminiForEditorial(prompt,240000);
 });
 const result=await response.json();
 await report({status:response.ok?'accepted':'rejected',calls,metadataStatus,promptCharacters,durationMs:Date.now()-started,httpStatus:response.status,code:result.code??null,model,thinkingLevel:'high',styleResolved:result.plan?.styleResolved??null,styleSummary:result.plan?.styleSummary??null,usage:result.usage??null});
