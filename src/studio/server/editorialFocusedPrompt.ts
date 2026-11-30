@@ -7,7 +7,7 @@ export function focusedEditorialPrompt(script:string,aspect:'9:16'|'16:9',depth:
  if(singleScene&&depth){
   const area=aspect==='9:16'?'x ±315, y ±560':'x ±560, y ±315';
   return [
-   'Crie UMA cena 2.5D profissional em JSON. Narração literal: '+JSON.stringify(script),
+   'Crie EXATAMENTE uma cena 2.5D profissional em JSON. Narração literal: '+JSON.stringify(script),
    'Estilo: '+d.style+'. Brief visual: '+JSON.stringify(d.brief),
    'Campos: {title,styleResolved,scenes:[{text,visual:"custom",composition:"authored",stage:"immersive",camera:"static",backdrop:{top,bottom,elements:[]},drawing:[]}]}',
    'styleResolved: science/documentary/story/finance/advertising/custom. Cores #RRGGBB.',
