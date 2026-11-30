@@ -24,6 +24,8 @@ export interface ExplainerScene {
   composition?: 'authored';
   /** Opt-in full-frame world; old scenes retain the safe hero composition. */
   stage?: 'immersive';
+  /** Authored motion clock, stretched to the actual scene duration. */
+  actionDuration?: 4;
   groups?: EditorialGroup[];
   backdrop?: EditorialBackdrop;
   chat?: string;
@@ -58,6 +60,11 @@ export const words = (text: string) => text.split(/\s+/).map((w) => w.trim()).fi
 export const VOICE_TAIL = 0.35;
 export const sceneDuration = (s: ExplainerScene) =>
   s.voice?.continuousTrack ? s.voice.duration : s.voice ? Math.max(1.6, SCENE_LEAD + s.voice.duration + VOICE_TAIL) : Math.max(MIN_SCENE, SCENE_LEAD + words(s.text).length * SECONDS_PER_WORD + 0.5);
+/** Map only the authored action clock; speech captions stay on the real clock. */
+export function sceneActionTime(scene:ExplainerScene,local:number,duration:number):{local:number;duration:number}{
+ if(scene.actionDuration!==4||!Number.isFinite(duration)||duration<=0)return {local,duration};
+ return {local:Math.min(4,Math.max(0,local/duration*4)),duration:4};
+}
 export const sceneStart = (p: ExplainerPlan, i: number) => p.scenes.slice(0, i).reduce((a, s) => a + sceneDuration(s), 0);
 
 /** Spoken weight of a word: longer words and punctuation pauses take more time. */
@@ -158,6 +165,7 @@ export function normalizePlan(raw: any, script: string, aspect: '9:16' | '16:9')
       framing: normalizeEditorialFraming(s.framing),
       composition: s.composition==='authored'?'authored':undefined,
       stage: visual==='custom'&&s.composition==='authored'&&s.stage==='immersive'?'immersive':undefined,
+      actionDuration: visual==='custom'&&s.composition==='authored'&&s.actionDuration===4?4:undefined,
       groups: s.composition==='authored'?validGroups:undefined,
       backdrop: normalizeBackdrop(s.backdrop),
       chat: str(s.chat, 120),
