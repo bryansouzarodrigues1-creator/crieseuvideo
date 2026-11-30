@@ -4,8 +4,8 @@ import {askGeminiForEditorial,editorialGeminiModel} from '../src/studio/server/a
 import {startEditorialBatch,batchContinuity,acceptEditorialBlock,batchPlan} from '../src/studio/explainer/editorialBatch';
 const dir='tmp/editorial-live-proof';
 await mkdir(dir,{recursive:true});
-const script='Uma geleira se move lentamente pela montanha. Ao longo do tempo, o gelo esculpe o vale.';
-const direction={style:'auto',brief:'Documentário de natureza, reconstrução de geleira entre montanhas, cores frias, planos de profundidade, movimento de gelo e sem apresentador.'};
+const script='Uma geleira desce lentamente pelo vale.';
+const direction={style:'auto',brief:'Documentário de natureza, reconstrução de geleira entre montanhas, cores frias, planos de profundidade, movimento de gelo e sem apresentador. Palco imersivo, uma cena com ação progressiva.'};
 let calls=0,promptCharacters=0;
 const key=process.env.GEMINI_API_KEY;
 const model=editorialGeminiModel();
@@ -38,5 +38,6 @@ const result=await response.json();
 await report({status:response.ok?'accepted':'rejected',calls,metadataStatus,promptCharacters,durationMs:Date.now()-started,httpStatus:response.status,code:result.code??null,model,thinkingLevel:'high',styleResolved:result.plan?.styleResolved??null,styleSummary:result.plan?.styleSummary??null,usage:result.usage??null});
 if(!response.ok||calls!==1||result.source!=='gemini')throw Error('Gemini did not produce an accepted plan; no fallback.');
 const plan=batchPlan(acceptEditorialBlock(batch,result.plan));
+if(plan.scenes.length!==1||plan.scenes[0].actionDuration!==4||plan.scenes[0].stage!=='immersive')throw Error('Expected one immersive scene with normalized action clock.');
 if(plan.styleResolved!=='documentary')throw Error('Automatic documentary direction was not recognized.');
 await writeFile(dir+'/plan.json',JSON.stringify({script,plan},null,2));

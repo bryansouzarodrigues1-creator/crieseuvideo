@@ -74,3 +74,20 @@ it('rejects invalid imported track durations',()=>{
  expect(()=>fitToTrack(bfp('Uma cena.'),0)).toThrow();
  expect(()=>fitToTrack(bfp('Uma cena.'),NaN)).toThrow();
 });
+
+describe('action clock follows the real scene duration',()=>{
+ it('reaches the same final pose for short and long narration without mutating keys',async()=>{
+  const {sceneActionTime,sceneDuration,fitToTrack}=await import('./plan');
+  const {sampleShapeMotion,normalizeShapeMotion}=await import('./shapeMotion');
+  const motion=normalizeShapeMotion([{time:0,dx:0},{time:4,dx:160,ease:'linear'}])!;
+  const plan=normalizePlan({scenes:[{text:'O gelo avança.',visual:'custom',composition:'authored',actionDuration:4,drawing:[{type:'circle',x:0,y:0,r:40,motion}]}]},'O gelo avança.','9:16');
+  for(const seconds of [2,8]){
+   const scene=fitToTrack(plan,seconds).scenes[0];
+   expect(sampleShapeMotion(motion,sceneActionTime(scene,seconds/2,sceneDuration(scene)).local).dx).toBe(80);
+   expect(sampleShapeMotion(motion,sceneActionTime(scene,seconds+.35,sceneDuration(scene)).local).dx).toBe(160);
+   expect(sceneActionTime(scene,-1,seconds).local).toBe(0);
+   expect(wordAt(scene,seconds-.01)?.word).toBe('avança.');
+  }
+  expect(sceneActionTime({...plan.scenes[0],actionDuration:undefined},1,8)).toEqual({local:1,duration:8});
+ });
+});

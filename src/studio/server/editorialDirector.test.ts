@@ -92,3 +92,19 @@ describe('focused production direction',()=>{
   expect(provider).toHaveBeenCalledTimes(1);
  });
 });
+
+describe('one-scene production clock',()=>{
+ it('requires one scene, preserves literal narration and normalizes the action clock',async()=>{
+  const provider=vi.fn(async(_prompt:string)=>answer({styleResolved:'documentary',scenes:[scene(script)]}));
+  const body={continuity:{sceneMode:'single'},direction:{style:'documentary'}};
+  const res=await directEditorialPlan(body,script,'9:16',true,provider);
+  expect(res.status).toBe(200);
+  expect((await res.json()).plan.scenes[0].actionDuration).toBe(4);
+  expect(provider.mock.calls[0][0]).toContain('EXATAMENTE uma cena');
+  const multi=await directEditorialPlan(body,script,'9:16',true,async()=>answer({scenes:[scene('O ar entra quente.'),scene('O aparelho remove calor.')]}));
+  expect((await multi.json()).code).toBe('invalid_scene_count');
+  const long=scene(script);
+  const invalid=await directEditorialPlan(body,script,'9:16',true,async()=>answer({scenes:[{...long,drawing:[...long.drawing,{type:'circle',r:10,motion:[{time:0},{time:5,dx:10}]}]}]}));
+  expect((await invalid.json()).code).toBe('invalid_action_clock');
+ });
+});
