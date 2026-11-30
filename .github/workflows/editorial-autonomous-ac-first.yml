@@ -1,5 +1,5 @@
 # TEMPORARY PROOF ONLY. DO NOT MERGE.
-name: Autonomous AC resume scene 3 (Gemini High)
+name: Autonomous AC resume scene 3 service retry (Gemini High)
 on:
   pull_request:
     types: [opened]
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   lab:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/editorial-resume-ac-block3-high' && github.run_attempt == 1
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/editorial-resume-ac-block3-retry-high' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     defaults:
@@ -131,7 +131,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: autonomous-ac-resume-block3-checkpoint
+          name: autonomous-ac-resume-block3-retry-checkpoint
           path: tmp/editorial-live-proof/
           retention-days: 7
           if-no-files-found: warn
