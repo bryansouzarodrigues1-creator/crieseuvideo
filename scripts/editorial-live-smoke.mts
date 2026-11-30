@@ -1,11 +1,11 @@
 import {mkdir,writeFile} from 'node:fs/promises';
 import {directEditorialPlan} from '../src/studio/server/editorialDirector';
-import {askGeminiForEditorial,editorialGeminiModel} from '../src/studio/server/ai';
+import {askGeminiForEditorial,editorialGeminiModel,EDITORIAL_OUTPUT_TOKENS} from '../src/studio/server/ai';
 import {startEditorialBatch,batchContinuity,acceptEditorialBlock,batchPlan} from '../src/studio/explainer/editorialBatch';
 const dir='tmp/editorial-live-proof';
 await mkdir(dir,{recursive:true});
-const script='Uma geleira desce lentamente pelo vale.';
-const direction={style:'auto',brief:'Documentário de natureza, reconstrução de geleira entre montanhas, cores frias, planos de profundidade, movimento de gelo e sem apresentador. Palco imersivo, uma cena com ação progressiva.'};
+const script="Imagine entrar em um quarto abafado, ligar o ar-condicionado e sentir o ambiente mudar. O aparelho puxa o ar quente do quarto e faz esse ar passar por uma serpentina fria. O fluido refrigerante absorve parte desse calor e circula por tubos até a unidade externa. O compressor ajuda a transportar o calor, que é liberado do lado de fora. Dentro do quarto, o ventilador devolve o ar resfriado e o ciclo continua. Por isso, o aparelho não cria frio do nada. Ele retira calor de um lugar e leva para outro.";
+const direction={style:'auto',brief:'Vídeo explicativo 2.5D para redes sociais, composição imersiva, narrativa visual clara, ambientes e pessoas quando pertinentes. Escolha a linguagem visual pelo roteiro.'};
 let calls=0,promptCharacters=0;
 const key=process.env.GEMINI_API_KEY;
 const model=editorialGeminiModel();
@@ -21,13 +21,15 @@ try{
  metadataStatus=meta.status;
  if(!meta.ok)throw Error('Model metadata unavailable.');
  const json=await meta.json();
+ if(typeof json.outputTokenLimit==='number'&&json.outputTokenLimit<EDITORIAL_OUTPUT_TOKENS)throw Error('Configured output budget exceeds model metadata.');
  if(!Array.isArray(json.supportedGenerationMethods)||!json.supportedGenerationMethods.includes('generateContent'))throw Error('Model does not advertise generateContent.');
 }catch{
  await report({status:'blocked',calls:0,model,metadataStatus,code:'model_metadata_unavailable'});
  throw Error('Model metadata preflight failed; no inference made.');
 }
 const batch=startEditorialBatch(script,'2.5d','9:16',direction);
-if(batch.parts.length!==1)throw Error('Expected one short documentary block.');
+if(batch.parts.length<5||batch.sceneMode!=='single')throw Error('Expected resumable single-scene production batch.');
+await writeFile(dir+'/checkpoint.json',JSON.stringify(batch,null,2));
 const started=Date.now();
 const response=await directEditorialPlan({mode:'creative',direction,continuity:batchContinuity(batch)},batch.parts[0],'9:16',true,async prompt=>{
  if(++calls!==1)throw Error('Second provider call blocked.');
@@ -37,7 +39,9 @@ const response=await directEditorialPlan({mode:'creative',direction,continuity:b
 const result=await response.json();
 await report({status:response.ok?'accepted':'rejected',calls,metadataStatus,promptCharacters,durationMs:Date.now()-started,httpStatus:response.status,code:result.code??null,model,thinkingLevel:'high',styleResolved:result.plan?.styleResolved??null,styleSummary:result.plan?.styleSummary??null,usage:result.usage??null});
 if(!response.ok||calls!==1||result.source!=='gemini')throw Error('Gemini did not produce an accepted plan; no fallback.');
-const plan=batchPlan(acceptEditorialBlock(batch,result.plan));
+const accepted=acceptEditorialBlock(batch,result.plan);
+const plan=batchPlan(accepted);
 if(plan.scenes.length!==1||plan.scenes[0].actionDuration!==4||plan.scenes[0].stage!=='immersive')throw Error('Expected one immersive scene with normalized action clock.');
-if(plan.styleResolved!=='documentary')throw Error('Automatic documentary direction was not recognized.');
-await writeFile(dir+'/plan.json',JSON.stringify({script,plan},null,2));
+if(!plan.styleResolved)throw Error('Automatic artistic direction was not resolved.');
+await writeFile(dir+'/checkpoint.json',JSON.stringify(accepted,null,2));
+await writeFile(dir+'/plan.json',JSON.stringify({script:batch.parts[0],plan,source:'gemini',block:1,total:batch.parts.length},null,2));
