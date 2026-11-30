@@ -7,7 +7,7 @@ import {drawEditorialBackdrop} from './editorialBackdrop';
 import {editorialCameraPose,EDITORIAL_CAMERA_MAX_SCALE,EDITORIAL_CAMERA_MAX_SHIFT} from './editorialCamera';
 import {sampleShapeMotion} from './shapeMotion';
 // Code-drawn 2D explainer renderer (flat cartoon, sunburst backgrounds, word-by-word captions).
-import { ExplainerPlan, ExplainerScene, sceneAt, wordAt, words, Mood, MOODS } from './plan';
+import { ExplainerPlan, ExplainerScene, sceneAt, wordAt, words, sceneActionTime, Mood, MOODS } from './plan';
 import type { Shape } from './drawing';
 import { drawSetting } from './settings';
 import { laidOut, foregroundExtent } from './layout';
@@ -571,6 +571,10 @@ function heroExtent(scene: ExplainerScene, u: number): Rect {
 }
 
 function drawHero(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, t: number, u: number, talk: number, beat: number, depth=false, duration=5) {
+  if(depth&&scene.visual==='custom'&&scene.composition==='authored'){
+    const clock=sceneActionTime(scene,local,duration);
+    local=clock.local;duration=clock.duration;
+  }
   switch (scene.visual) {
     case 'phone_chat': phone(c, u, local, scene.chat || scene.text, scene.label || 'Conversa'); break;
     case 'profile': profile(c, u, local, scene.label); break;
