@@ -3,6 +3,21 @@ import {normalizeDirection} from '@/studio/explainer/editorialDirection';
  * One inference per block; no hidden classifier or template fallback. */
 export function focusedEditorialPrompt(script:string,aspect:'9:16'|'16:9',depth:boolean,direction:unknown,continuity:string,singleScene=false){
  const d=normalizeDirection(direction);
+ // TEMPORARY experiment: shorter contract, exact same production validator.
+ if(singleScene&&depth){
+  const area=aspect==='9:16'?'x ±315, y ±560':'x ±560, y ±315';
+  return [
+   'Crie UMA cena 2.5D profissional em JSON. Narração literal: '+JSON.stringify(script),
+   'Estilo: '+d.style+'. Brief visual: '+JSON.stringify(d.brief),
+   'Campos: {title,styleResolved,scenes:[{text,visual:"custom",composition:"authored",stage:"immersive",camera:"static",backdrop:{top,bottom,elements:[]},drawing:[]}]}',
+   'styleResolved: science/documentary/story/finance/advertising/custom. Cores #RRGGBB.',
+   'Tela '+aspect+', centro 0,0; '+area+'. Cenário preenche a tela. Ação central, legenda inferior livre.',
+   'drawing: 2–40 formas originais. type rect/ellipse(x,y,w,h), circle(x,y,r), poly/line(points:[[x,y],...]); color, depth back/middle/front, anim:"none", strokeWidth:0.',
+   'motion:[{time:0,dx:0,dy:0},{time:4,dx:60,dy:0,ease:"linear"}]. Tempos 0–4; mostre mudança real, não só câmera.',
+   'Não use gallery nem texto extra. Preserve exatamente a narração.'
+  ].join('\n');
+ }
+
  const profile={
  auto:'Escolha estilo conforme o roteiro: documentary, science, story, finance, advertising ou custom.',
  documentary:'Documentário: reconstrução visual concreta; ambientes reais, detalhes e causa/efeito.',
