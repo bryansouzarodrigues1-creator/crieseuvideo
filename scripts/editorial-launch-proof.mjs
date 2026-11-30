@@ -9,7 +9,7 @@ await mkdir(out,{recursive:true});
 const defaultScript='O quarto está quente. O ar-condicionado puxa o ar do ambiente. O fluido refrigerante absorve calor e o leva para fora. O ar volta mais frio. O aparelho não cria frio, ele transporta calor.';
 
 const supplied=live?JSON.parse(await readFile(out+'/plan.json','utf8')):null;
-if(live&&(!supplied?.plan?.scenes?.length||supplied.script!=='Uma geleira se move lentamente pela montanha. Ao longo do tempo, o gelo esculpe o vale.'||supplied.plan.engine!=='2.5d'||supplied.plan.styleResolved!=='documentary'))throw Error('Accepted Gemini plan required; no manual fallback.');
+if(live&&(!supplied?.plan?.scenes?.length||supplied.script!=='Uma geleira desce lentamente pelo vale.'||supplied.plan.engine!=='2.5d'||supplied.plan.styleResolved!=='documentary'))throw Error('Accepted Gemini plan required; no manual fallback.');
 const script=live?supplied.script:defaultScript;
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
