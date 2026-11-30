@@ -31,3 +31,24 @@ describe('resumable editorial blocks',()=>{
   expect(()=>acceptEditorialBlock(b,{...make(b.parts[0]),engine:'2d'})).toThrow();
  });
 });
+
+describe('single-scene 2.5D generation',()=>{
+ it('splits at natural sentence boundaries and preserves old saved batches',()=>{
+  const text='Uma geleira se move lentamente pela montanha. Ao longo do tempo, o gelo esculpe o vale.';
+  const b=startEditorialBatch(text,'2.5d','9:16',{style:'documentary'});
+  expect(b.parts).toHaveLength(2);expect(b.parts.join(' ')).toBe(text);
+  expect(batchContinuity(b).sceneMode).toBe('single');
+  const invalid={...make(b.parts[0]),scenes:[{...make(b.parts[0]).scenes[0],text:'Uma geleira'},{...make(b.parts[0]).scenes[0],text:'se move lentamente pela montanha.'}]};
+  expect(()=>acceptEditorialBlock(b,invalid)).toThrow(/exatamente uma cena/);
+  const legacy={...b,sceneMode:undefined,parts:[b.parts[0],b.parts[1]]};
+  expect(acceptEditorialBlock(legacy,invalid).plans).toHaveLength(1);
+  const checkpoint=acceptEditorialBlock(b,make(b.parts[0]));
+  expect(()=>acceptEditorialBlock(checkpoint,{...make(b.parts[1]),styleResolved:undefined})).toThrow(/estilo/);
+  expect(checkpoint.plans).toHaveLength(1);
+  expect(batchPlan(acceptEditorialBlock(checkpoint,make(b.parts[1]))).scenes.map(s=>s.text).join(' ')).toBe(text);
+ });
+ it('keeps 2D blocks unchanged',()=>{
+  const b=startEditorialBatch(source,'2d','9:16',{style:'auto'});
+  expect(b.parts).toEqual(splitEditorialScript(source));expect(b.sceneMode).toBeUndefined();
+ });
+});
