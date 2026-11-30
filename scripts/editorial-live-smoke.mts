@@ -1,6 +1,6 @@
 import {mkdir,writeFile} from 'node:fs/promises';
 import {directEditorialPlan} from '../src/studio/server/editorialDirector';
-import {askGeminiForEditorial,editorialGeminiModel} from '../src/studio/server/ai';
+import {askGeminiForEditorial,editorialGeminiModel,EDITORIAL_OUTPUT_TOKENS} from '../src/studio/server/ai';
 import {startEditorialBatch,batchContinuity,acceptEditorialBlock,batchPlan} from '../src/studio/explainer/editorialBatch';
 const dir='tmp/editorial-live-proof';
 await mkdir(dir,{recursive:true});
@@ -21,6 +21,7 @@ try{
  metadataStatus=meta.status;
  if(!meta.ok)throw Error('Model metadata unavailable.');
  const json=await meta.json();
+ if(typeof json.outputTokenLimit==='number'&&json.outputTokenLimit<EDITORIAL_OUTPUT_TOKENS)throw Error('Configured output budget exceeds model metadata.');
  if(!Array.isArray(json.supportedGenerationMethods)||!json.supportedGenerationMethods.includes('generateContent'))throw Error('Model does not advertise generateContent.');
 }catch{
  await report({status:'blocked',calls:0,model,metadataStatus,code:'model_metadata_unavailable'});
