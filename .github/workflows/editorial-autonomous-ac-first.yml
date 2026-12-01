@@ -1,5 +1,5 @@
 # TEMPORARY PROOF ONLY. DO NOT MERGE.
-name: Autonomous AC resume scene 4 (Gemini High)
+name: Autonomous AC resume scene 5 (Gemini High)
 on:
   pull_request:
     types: [opened]
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   lab:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/editorial-resume-ac-block4-high' && github.run_attempt == 1
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/editorial-resume-ac-block5-high' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     defaults:
@@ -35,11 +35,11 @@ jobs:
       - name: Install locked production dependencies
         working-directory: .
         run: bun install --frozen-lockfile
-      - name: Download accepted scenes 1–3 checkpoint
+      - name: Download accepted scenes 1–4 checkpoint
         uses: actions/download-artifact@v4
         with:
-          name: autonomous-ac-resume-block3-retry-checkpoint
-          run-id: '46533400918'
+          name: autonomous-ac-resume-block4-checkpoint
+          run-id: '46534295543'
           github-token: ${{ github.token }}
           path: tmp/editorial-resume-input
       - name: One real Gemini call through production director
@@ -131,7 +131,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: autonomous-ac-resume-block4-checkpoint
+          name: autonomous-ac-resume-block5-checkpoint
           path: tmp/editorial-live-proof/
           retention-days: 7
           if-no-files-found: warn

@@ -30,7 +30,7 @@ try{
 const initial=startEditorialBatch(script,'2.5d','9:16',direction);
 const prior=JSON.parse(await readFile('tmp/editorial-resume-input/checkpoint.json','utf8'));
 const previousReport=JSON.parse(await readFile('tmp/editorial-resume-input/provider.json','utf8'));
-if(previousReport.status!=='accepted'||previousReport.calls!==1||previousReport.model!==model||previousReport.thinkingLevel!=='high'||prior.script!==initial.script||JSON.stringify(prior.parts)!==JSON.stringify(initial.parts)||prior.engine!==initial.engine||prior.aspect!==initial.aspect||JSON.stringify(prior.direction)!==JSON.stringify(initial.direction)||prior.sceneMode!=='single'||prior.plans?.length!==3)throw Error('Unexpected resume checkpoint.');
+if(previousReport.status!=='accepted'||previousReport.calls!==1||previousReport.model!==model||previousReport.thinkingLevel!=='high'||prior.script!==initial.script||JSON.stringify(prior.parts)!==JSON.stringify(initial.parts)||prior.engine!==initial.engine||prior.aspect!==initial.aspect||JSON.stringify(prior.direction)!==JSON.stringify(initial.direction)||prior.sceneMode!=='single'||prior.plans?.length!==4)throw Error('Unexpected resume checkpoint.');
 const batch=prior.plans.reduce((acc:typeof initial,plan:typeof initial.plans[number])=>acceptEditorialBlock(acc,plan),initial);
 const index=batch.plans.length;
 if(batch.parts.length<5||batch.sceneMode!=='single')throw Error('Expected resumable single-scene production batch.');
@@ -46,7 +46,7 @@ await report({status:response.ok?'accepted':'rejected',calls,metadataStatus,prom
 if(!response.ok||calls!==1||result.source!=='gemini')throw Error('Gemini did not produce an accepted plan; no fallback.');
 const accepted=acceptEditorialBlock(batch,result.plan);
 const plan=batchPlan(accepted);
-if(plan.scenes.length!==4||plan.scenes[3].actionDuration!==4||plan.scenes[3].stage!=='immersive')throw Error('Expected one immersive scene with normalized action clock.');
+if(plan.scenes.length!==5||plan.scenes[4].actionDuration!==4||plan.scenes[4].stage!=='immersive')throw Error('Expected one immersive scene with normalized action clock.');
 if(!plan.styleResolved)throw Error('Automatic artistic direction was not resolved.');
 await writeFile(dir+'/checkpoint.json',JSON.stringify(accepted,null,2));
 await writeFile(dir+'/plan.json',JSON.stringify({script:accepted.parts.slice(0,accepted.plans.length).join(' '),plan,source:'gemini',block:accepted.plans.length,total:batch.parts.length},null,2));
