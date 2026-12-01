@@ -257,11 +257,11 @@ export type EditorialGeminiModel='gemini-3.6-flash'|'gemini-3.8-flash';
 export function editorialGeminiModel():EditorialGeminiModel {
   return process.env.GEMINI_EDITORIAL_MODEL==='gemini-3.8-flash'?'gemini-3.8-flash':'gemini-3.6-flash';
 }
-export async function askGeminiForEditorial(prompt:string): Promise<{text:string|null;problem:ProviderProblem;model:string;thinkingLevel:'high';usage?:GeminiUsage}> {
+export async function askGeminiForEditorial(prompt:string,timeoutMs:120000|240000=120000): Promise<{text:string|null;problem:ProviderProblem;model:string;thinkingLevel:'high';usage?:GeminiUsage}> {
   let problem:ProviderProblem='invalid_response';
   const model=editorialGeminiModel();
   let usage:GeminiUsage|undefined;
-  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true,[],120000,EDITORIAL_OUTPUT_TOKENS,u=>{usage=u;});
+  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true,[],timeoutMs,EDITORIAL_OUTPUT_TOKENS,u=>{usage=u;});
   return {text,problem,model,thinkingLevel:'high' as const,usage};
 }
 
