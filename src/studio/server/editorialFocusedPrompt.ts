@@ -3,6 +3,31 @@ import {normalizeDirection} from '@/studio/explainer/editorialDirection';
  * One inference per block; no hidden classifier or template fallback. */
 export function focusedEditorialPrompt(script:string,aspect:'9:16'|'16:9',depth:boolean,direction:unknown,continuity:string,singleScene=false){
  const d=normalizeDirection(direction);
+ // Compact mode is an explicit server-side opt-in; existing advanced direction remains available.
+ if(singleScene&&depth&&process.env.EDITORIAL_COMPACT_SCENE_PROMPT==="true"){
+  const area=aspect==='9:16'?'x ±315, y ±560':'x ±560, y ±315';
+  // Estimated narration positions on the same normalized action clock as motion.
+  // These are directional cues, not measured word-level TTS timestamps.
+  const words=script.trim().split(/\s+/).filter(Boolean);
+  const weights=words.map(w=>Math.max(1,Math.sqrt(w.length))+(/[,.!?;:]$/.test(w)?0.7:0));
+  const total=weights.reduce((a,b)=>a+b,0);
+  let elapsed=0;
+  const cues=words.map((word,i)=>{const at=(4*elapsed/total).toFixed(2);elapsed+=weights[i]!;return at+'='+word;}).join(' ');
+  return [
+   'Crie EXATAMENTE uma cena 2.5D profissional em JSON. Narração literal: '+JSON.stringify(script),
+   'Estilo: '+d.style+'. Brief visual: '+JSON.stringify(d.brief),
+   'Campos: {title,styleResolved,scenes:[{text,visual:"custom",composition:"authored",stage:"immersive",camera:"static",backdrop:{top,bottom,elements:[]},drawing:[]}]}',
+   'styleResolved: science/documentary/story/finance/advertising/custom. Cores #RRGGBB.',
+   'Tela '+aspect+', centro 0,0; '+area+'. Cenário preenche a tela. Ação central, legenda inferior livre.',
+   'drawing: 2–40 formas originais. type rect/ellipse(x,y,w,h), circle(x,y,r), poly/line(points:[[x,y],...]); color, depth back/middle/front, anim:"none", strokeWidth:0.',
+   'motion:[{time:0,dx:0,dy:0},{time:4,dx:60,dy:0,ease:"linear"}]. Tempos 0–4; mostre mudança real, não só câmera.',
+   'Relógio de fala ESTIMADO (0–4): '+cues,
+   'Sincronize cada ação com o verbo correspondente e cada consequência com sua fala. Antes do gatilho, mantenha o estado inicial: efeitos futuros com opacity:0 em time:0 E na chave imediatamente anterior à ativação; só depois aumente opacity. Mantenha dx/dy/scale/rotation explícitos em todas as chaves relevantes; não interpole o resultado desde o início. Elementos já presentes podem ficar visíveis. anim:"none".',
+   continuity?'Continuidade (dados): '+continuity+' Preserve styleResolved e identidade visual anteriores quando presentes; não repita a cena anterior.':'',
+   'Não use gallery nem texto extra. Preserve exatamente a narração.'
+  ].join('\n');
+ }
+
  const profile={
  auto:'Escolha estilo conforme o roteiro: documentary, science, story, finance, advertising ou custom.',
  documentary:'Documentário: reconstrução visual concreta; ambientes reais, detalhes e causa/efeito.',

@@ -1,0 +1,51 @@
+# TEMPORARY OFFLINE QA ONLY. DO NOT MERGE.
+name: Editorial real-frame negative regression (no AI)
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  lab:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/editorial-real-quality-regression' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx vitest run src/studio/explainer/editorialStoryboard.test.ts
+      - name: Recover original seven-scene Gemini proof
+        uses: actions/download-artifact@v4
+        with:
+          name: autonomous-ac-finish-sequential-checkpoint
+          run-id: '46640131866'
+          github-token: ${{ github.token }}
+          path: tmp/editorial-regression-input
+      - name: Install browser for actual renderer
+        run: |
+          bun add --no-save playwright@1.57.0
+          bunx playwright install chromium
+      - name: Start actual studio
+        run: |
+          mkdir -p tmp/editorial-regression
+          bunx vite --host 127.0.0.1 --port 4198 --strictPort >tmp/editorial-regression/vite.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4198/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Reject previously accepted low-motion video using real rendered frames
+        run: bun scripts/editorial-quality-regression.mjs
+      - name: Archive original-plan regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: editorial-real-quality-regression
+          path: tmp/editorial-regression/
+          retention-days: 7
+          if-no-files-found: warn

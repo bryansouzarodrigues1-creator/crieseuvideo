@@ -1,0 +1,56 @@
+# TEMPORARY QA ONLY. DO NOT MERGE.
+name: Editorial Gemini visual repair proof (one review)
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: editorial-live-proof
+  cancel-in-progress: false
+jobs:
+  lab:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/editorial-visual-repair-loop' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx vitest run src/studio/explainer/editorialEdits.test.ts src/studio/explainer/editorialRepairPreview.test.ts src/studio/explainer/editorialStoryboard.test.ts
+      - uses: actions/download-artifact@v4
+        with:
+          name: autonomous-ac-finish-sequential-checkpoint
+          run-id: '46640131866'
+          github-token: ${{ github.token }}
+          path: tmp/editorial-regression-input
+      - run: |
+          bun add --no-save playwright@1.57.0
+          bunx playwright install chromium
+      - name: Start actual studio
+        run: |
+          mkdir -p tmp/editorial-repair
+          bunx vite --host 127.0.0.1 --port 4198 --strictPort >tmp/editorial-repair/vite.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4198/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Real visual review and guarded candidate comparison
+        env:
+          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_REVIEW
+          ENABLE_GEMINI_EDITORIAL_REVIEW: 'true'
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+        run: bun scripts/editorial-visual-repair.mts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editorial-visual-repair-evidence
+          path: tmp/editorial-repair/
+          retention-days: 7
+          if-no-files-found: warn
