@@ -1,8 +1,8 @@
 # TEMPORARY LIVE PROOF; do not enable on general PRs.
-name: Motion 2D one-call launch proof
+name: Motion 2D launch proof — independent render and bounded High
 on:
   pull_request:
-    types: [opened]
+    types: [synchronize]
     branches: [main]
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
   lab:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/launch-motion-2d' && github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: labs/alex-browser
@@ -37,13 +37,6 @@ jobs:
       - name: Validate one-call 2D contract
         working-directory: .
         run: bunx vitest run src/studio/server/editorialShort2D.test.ts src/studio/explainer/editorialBatch.test.ts
-      - name: One real Gemini call through production director
-        working-directory: .
-        env:
-          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_CALL
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
-        run: bun scripts/editorial-short-2d-smoke.mts
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -82,6 +75,27 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Build offline 2D compiler fixture (not AI)
+        working-directory: .
+        run: bun scripts/editorial-short-2d-fixture.mts
+      - name: Render actual Motion 2D and Alex without inference
+        working-directory: .
+        env:
+          EDITORIAL_SHORT_2D_FIXTURE: '1'
+        run: bun scripts/editorial-launch-proof.mjs
+      - name: Archive independent 2D fixture evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: motion-2d-independent-render
+          path: tmp/editorial-short-2d-offline/
+          retention-days: 7
+      - name: One real Gemini call through production director
+        working-directory: .
+        env:
+          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_CALL
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+        run: bun scripts/editorial-short-2d-smoke.mts
       - name: Synthesize actual Alex in studio and export video
         working-directory: .
         env:
@@ -127,7 +141,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: motion-2d-one-call-proof
+          name: motion-2d-bounded-high-proof
           path: tmp/editorial-live-proof/
           retention-days: 7
           if-no-files-found: warn

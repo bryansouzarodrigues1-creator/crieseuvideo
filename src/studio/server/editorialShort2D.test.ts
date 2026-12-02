@@ -16,9 +16,9 @@ describe('launch Motion 2D',()=>{
  it('one call, four different compositions, literal script and reusable shapes',async()=>{
   const b=startEditorialBatch(script,'2d','9:16',{style:'finance'},true);
   expect(b.parts).toEqual([script]);expect(batchContinuity(b).sceneMode).toBe('short2d');
-  const provider=vi.fn(async()=>answer(raw));
+  const provider=vi.fn(async(_prompt:string,_profile?:'standard'|'short2d')=>answer(raw));
   const res=await directEditorialPlan({mode:'creative',direction:b.direction,continuity:batchContinuity(b)},script,'9:16',false,provider);
-  expect(res.status).toBe(200);expect(provider).toHaveBeenCalledTimes(1);
+  expect(res.status).toBe(200);expect(provider).toHaveBeenCalledTimes(1);expect(provider.mock.calls[0]?.[1]).toBe('short2d');
   const data=await res.json();const p=batchPlan(acceptEditorialBlock(b,data.plan));
   expect(p.engine).toBe('2d');expect(p.scenes.map(s=>s.text).join(' ')).toBe(script);
   expect(p.scenes).toHaveLength(4);expect(p.scenes.every(s=>s.actionDuration===4&&s.drawing?.length)).toBe(true);
@@ -38,4 +38,19 @@ describe('launch Motion 2D',()=>{
   expect(startEditorialBatch(script,'2d','9:16',{},false).sceneMode).toBeUndefined();
   expect(startEditorialBatch(script,'2.5d','9:16',{},true).sceneMode).toBe('single');
  });
+});
+
+it('sends bounded High request with no retry and leaves standard profile intact',async()=>{
+ const {askGeminiForEditorial}=await import('./ai');
+ vi.stubEnv('GEMINI_API_KEY','test-only-key');
+ const fetchMock=vi.fn(async(_url:unknown,_init?:RequestInit)=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:'{}'}]}}]}),{status:200,headers:{'Content-Type':'application/json'}}));
+ vi.stubGlobal('fetch',fetchMock);
+ try{
+  await askGeminiForEditorial('short','short2d');
+  await askGeminiForEditorial('standard');
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  const config=(i:number)=>JSON.parse(String(fetchMock.mock.calls[i]![1]!.body)).generationConfig;
+  expect(config(0)).toMatchObject({maxOutputTokens:12288,thinkingConfig:{thinkingLevel:'high'}});
+  expect(config(1)).toMatchObject({maxOutputTokens:32768,thinkingConfig:{thinkingLevel:'high'}});
+ }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();}
 });
