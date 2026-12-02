@@ -4,12 +4,13 @@ import {chromium} from 'playwright';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const live=process.env.EDITORIAL_LIVE_PROOF==='1';
+const short2d=process.env.EDITORIAL_SHORT_2D_PROOF==='1';
 const out=live?'tmp/editorial-live-proof':'tmp/editorial-launch-proof';
 await mkdir(out,{recursive:true});
 const defaultScript="Imagine entrar em um quarto abafado, ligar o ar-condicionado e sentir o ambiente mudar. O aparelho puxa o ar quente do quarto e faz esse ar passar por uma serpentina fria. O fluido refrigerante absorve parte desse calor e circula por tubos até a unidade externa. O compressor ajuda a transportar o calor, que é liberado do lado de fora. Dentro do quarto, o ventilador devolve o ar resfriado e o ciclo continua. Por isso, o aparelho não cria frio do nada. Ele retira calor de um lugar e leva para outro.";
 
 const supplied=live?JSON.parse(await readFile(out+'/plan.json','utf8')):null;
-if(live&&(!supplied?.plan?.scenes?.length||supplied.script!=='Uma geleira desce lentamente pelo vale.'||supplied.plan.engine!=='2.5d'||supplied.plan.styleResolved!=='documentary'))throw Error('Accepted Gemini plan required; no manual fallback.');
+if(live&&(!supplied?.plan?.scenes?.length||(short2d?(supplied.source!=='gemini'||supplied.plan.engine!=='2d'||supplied.plan.scenes.length<2||supplied.plan.scenes.length>5):(supplied.script!=='Uma geleira desce lentamente pelo vale.'||supplied.plan.engine!=='2.5d'||supplied.plan.styleResolved!=='documentary'))))throw Error('Accepted Gemini plan required; no manual fallback.');
 const script=live?supplied.script:defaultScript;
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
@@ -19,7 +20,7 @@ try{
  // Isolate the real studio modules from unrelated login/analytics initialization.
  await page.route('http://127.0.0.1:4198/__editorial-proof',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8><title>Editorial proof</title>'}));
  await page.goto('http://127.0.0.1:4198/__editorial-proof',{waitUntil:'domcontentloaded'});
- const result=await page.evaluate(async({script,supplied})=>{
+ const result=await page.evaluate(async({script,supplied,short2d})=>{
   const {normalizePlan,fitToTrack,totalDuration}=await import('/src/studio/explainer/plan.ts');
   const {exportEditorialVideo}=await import('/src/studio/explainer/editorialExport.ts');
   const {inspectEditorialFrames}=await import('/src/studio/explainer/editorialReview.ts');
@@ -61,7 +62,7 @@ try{
   ];
   // Fan blades rotate together, never animate each part independently.
   scenes[3].groups=[{id:'fan',x:-100,y:30,motion:[{time:0,rotation:0},{time:4,rotation:360,ease:'linear'}]}];
-  const untimed={...(supplied?supplied.plan:normalizePlan({title:'Como o ar-condicionado funciona',scenes},script,'9:16')),engine:'2.5d'};
+  const untimed={...(supplied?supplied.plan:normalizePlan({title:'Como o ar-condicionado funciona',scenes},script,'9:16')),engine:short2d?'2d':'2.5d'};
   if(untimed.scenes.map(s=>s.text).join(' ')!==script)throw Error('Narration does not match storyboard.');
   const clips=[];
   for(const scene of untimed.scenes){
@@ -85,7 +86,7 @@ try{
   let binary='';const b=new Uint8Array(await video.blob.arrayBuffer());for(let i=0;i<b.length;i+=8192)binary+=String.fromCharCode(...b.subarray(i,i+8192));
   let voiceBinary='';for(let i=0;i<wav.length;i+=8192)voiceBinary+=String.fromCharCode(...wav.subarray(i,i+8192));
   return {wav:btoa(voiceBinary),video:btoa(binary),extension:video.filenameExtension,frames:video.frames,fps:video.fps,voiceSeconds:track.duration,timelineSeconds:totalDuration(plan),sceneSeconds,review,stills};
- },{script,supplied});
+ },{script,supplied,short2d});
  assert.equal(providerRequests,0);
  const externalSpeech=external;
  await writeFile(out+'/network.json',JSON.stringify({blockedExternal:external,blockedNonFont:externalSpeech},null,2));

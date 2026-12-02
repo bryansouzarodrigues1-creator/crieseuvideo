@@ -571,7 +571,7 @@ function heroExtent(scene: ExplainerScene, u: number): Rect {
 }
 
 function drawHero(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, t: number, u: number, talk: number, beat: number, depth=false, duration=5) {
-  if(depth&&scene.visual==='custom'&&scene.composition==='authored'){
+  if(scene.visual==='custom'&&scene.composition==='authored'&&scene.actionDuration===4){
     const clock=sceneActionTime(scene,local,duration);
     local=clock.local;duration=clock.duration;
   }

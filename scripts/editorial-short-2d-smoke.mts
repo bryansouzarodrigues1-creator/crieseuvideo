@@ -1,0 +1,18 @@
+import {mkdir,writeFile} from 'node:fs/promises';
+import {directEditorialPlan} from '../src/studio/server/editorialDirector';
+import {askGeminiForEditorial,editorialGeminiModel} from '../src/studio/server/ai';
+import {startEditorialBatch,batchContinuity,acceptEditorialBlock,batchPlan} from '../src/studio/explainer/editorialBatch';
+const out='tmp/editorial-live-proof';await mkdir(out,{recursive:true});
+const script='Você trabalha para ganhar dinheiro. Parte vai para despesas. Quando investe, seu dinheiro pode crescer. O importante é começar com planejamento.';
+const direction={style:'finance',brief:'Motion 2D editorial, fundo escuro, cores vivas e narrativa visual clara.'};
+if(process.env.EDITORIAL_LIVE_APPROVAL!=='ONE_FREE_TIER_GEMINI_CALL'||!process.env.GEMINI_API_KEY)throw Error('Explicit live proof approval/key required.');
+const b=startEditorialBatch(script,'2d','9:16',direction,true);
+if(b.parts.length!==1||b.sceneMode!=='short2d')throw Error('Expected one-call 2D.');
+let calls=0;const started=Date.now();
+const res=await directEditorialPlan({mode:'creative',direction,continuity:batchContinuity(b)},script,'9:16',false,async prompt=>{if(++calls!==1)throw Error('Second call blocked');return askGeminiForEditorial(prompt);});
+const data=await res.json();
+await writeFile(out+'/provider.json',JSON.stringify({calls,status:res.status,code:data.code??null,model:editorialGeminiModel(),thinkingLevel:'high',usage:data.usage??null,durationMs:Date.now()-started},null,2));
+if(!res.ok||data.source!=='gemini'||calls!==1)throw Error('Live 2D failed; no substitute.');
+const plan=batchPlan(acceptEditorialBlock(b,data.plan));
+if(plan.engine!=='2d'||plan.scenes.length<2||plan.scenes.length>5)throw Error('Expected complete 2D plan.');
+await writeFile(out+'/plan.json',JSON.stringify({script,plan,source:'gemini'},null,2));

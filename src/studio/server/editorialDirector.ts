@@ -1,3 +1,4 @@
+import {directShortEditorial2D} from './editorialShort2D';
 import {COMPACT_EDITORIAL_GUIDE} from './editorialCompactGuide';
 import {focusedEditorialPrompt} from './editorialFocusedPrompt';
 import {directionPrompt,normalizeDirection,EDITORIAL_STYLES} from '@/studio/explainer/editorialDirection';
@@ -18,6 +19,7 @@ const normalizeWords=(s:string)=>s.trim().replace(/\s+/g,' ');
 export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;direction?:unknown;continuity?:unknown},script:string,aspect:'9:16'|'16:9',depth:boolean,director=askGeminiForEditorial):Promise<Response>{
   if(script.trim().length<4||script.length>1500)return Response.json({error:'Roteiro inválido.'},{status:400});
   const creative=body.mode!=="gallery";
+  if(creative&&!depth&&body.continuity&&typeof body.continuity==='object'&&(body.continuity as Record<string,unknown>).sceneMode==='short2d')return directShortEditorial2D(script,aspect,body.direction,director);
   const gallery: {id:string;name:string;drawing:unknown}[] = !creative && Array.isArray(body.gallery)
     ? body.gallery.slice(0,30).filter((g:any)=>g&&typeof g.id==="string"&&typeof g.name==="string"&&Array.isArray(g.drawing))
     : [];
