@@ -1,5 +1,5 @@
 # TEMPORARY PROOF ONLY. DO NOT MERGE.
-name: Editorial two-stage storyboard quality proof (Gemini High)
+name: Editorial two-stage storyboard quality replay (Gemini High)
 on:
   pull_request:
     types: [opened]
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   lab:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/editorial-storyboard-quality-loop' && github.run_attempt == 1
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/editorial-storyboard-quality-replay' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -130,7 +130,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: editorial-storyboard-quality-proof
+          name: editorial-storyboard-quality-replay
           path: tmp/editorial-live-proof/
           retention-days: 7
           if-no-files-found: warn
