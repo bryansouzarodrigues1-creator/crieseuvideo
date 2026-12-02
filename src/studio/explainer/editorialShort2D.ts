@@ -81,3 +81,12 @@ export function short2DPrompt(script:string,aspect:ExplainerPlan['aspect'],direc
  'Escolha um tema consistente: midnight, violet, forest, warm. styleResolved: documentary/science/story/finance/advertising/custom.',
  'JSON {"title":"...","theme":"midnight","styleResolved":"finance","scenes":[{"text":"trecho literal","layout":"flow","objects":[{"asset":"person","tone":"light","motion":"appear","at":0},{"asset":"coin","tone":"success","motion":"rise","at":2}]}]}. O exemplo só demonstra o contrato; escolha os objetos pelo roteiro.'].join('\n');
 }
+
+/** Explicit external direction import. Never infer provider identity from pasted text. */
+export function importShort2DJson(json:string,script:string,aspect:ExplainerPlan['aspect'],direction:unknown):ExplainerPlan{
+ if(json.length>24000)throw Error('JSON muito grande para Motion 2D.');
+ const cleanJson=json.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'');
+ let raw:unknown;
+ try{raw=JSON.parse(cleanJson);}catch{throw Error('Cole somente o JSON retornado pela IA, sem comentários.');}
+ return compileShort2D(raw,script,aspect,direction);
+}

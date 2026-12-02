@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {compileShort2D,isShort2DScript} from '../explainer/editorialShort2D';
+import {compileShort2D,isShort2DScript,importShort2DJson} from '../explainer/editorialShort2D';
 import {startEditorialBatch,batchContinuity,acceptEditorialBlock,batchPlan} from '../explainer/editorialBatch';
 import {directEditorialPlan} from './editorialDirector';
 import {sceneActionTime} from '../explainer/plan';
@@ -66,4 +66,15 @@ it('uses vertical flow composition, keeps first asset visible, and retains hidde
  expect(wide[1]!.rot).toBe(0);
  expect(first[0]!.motion![0]!.opacity).toBe(1);
  expect(first[2]!.motion![0]!.opacity).toBe(0);
+});
+
+it('imports external JSON without invoking a provider, including fenced JSON, with exact narration',()=>{
+ const fixture=JSON.stringify(raw);
+ const a=importShort2DJson(fixture,script,'9:16',{});
+ const b=importShort2DJson('\x60\x60\x60json\n'+fixture+'\n\x60\x60\x60',script,'9:16',{});
+ expect(a).toEqual(b);
+ expect(a.scenes.map(s=>s.text).join(' ')).toBe(script);
+ expect(()=>importShort2DJson('not JSON',script,'9:16',{})).toThrow();
+ expect(()=>importShort2DJson(fixture,script+' Alterado.', '9:16',{})).toThrow();
+ expect(()=>importShort2DJson(' '.repeat(24001),script,'9:16',{})).toThrow();
 });
