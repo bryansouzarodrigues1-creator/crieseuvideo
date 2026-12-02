@@ -1,5 +1,5 @@
 # TEMPORARY LIVE PROOF; do not enable on general PRs.
-name: Motion 2D launch proof — independent render and bounded High
+name: Motion 2D composition verification (no AI calls)
 on:
   pull_request:
     types: [synchronize]
@@ -22,15 +22,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
-      - name: Check explicit approval and key without revealing it
-        working-directory: .
-        env:
-          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_CALL
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
-        run: |
-          test "$EDITORIAL_LIVE_APPROVAL" = ONE_FREE_TIER_GEMINI_CALL
-          test -n "$GEMINI_API_KEY"
       - name: Install locked production dependencies
         working-directory: .
         run: bun install --frozen-lockfile
@@ -89,19 +80,6 @@ jobs:
           name: motion-2d-independent-render
           path: tmp/editorial-short-2d-offline/
           retention-days: 7
-      - name: One real Gemini call through production director
-        working-directory: .
-        env:
-          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_CALL
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
-        run: bun scripts/editorial-short-2d-smoke.mts
-      - name: Synthesize actual Alex in studio and export video
-        working-directory: .
-        env:
-          EDITORIAL_LIVE_PROOF: '1'
-          EDITORIAL_SHORT_2D_PROOF: '1'
-        run: bun scripts/editorial-launch-proof.mjs
       - name: Install media verification tools
         working-directory: .
         run: |
@@ -111,21 +89,21 @@ jobs:
       - name: Inspect encoded audio and video
         working-directory: .
         run: |
-          folder=tmp/editorial-live-proof
-          file="$folder/documentario-geleira.mp4"
-          if [ -f "$folder/documentario-geleira.webm" ]; then
-            ffmpeg -hide_banner -loglevel error -i "$folder/documentario-geleira.webm" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$file"
+          folder=tmp/editorial-short-2d-offline
+          file="$folder/motion-2d-fixture.mp4"
+          if [ -f "$folder/motion-2d-fixture.webm" ]; then
+            ffmpeg -hide_banner -loglevel error -i "$folder/motion-2d-fixture.webm" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$file"
             echo '{"source":"webm","mp4":"ffmpeg_h264_aac"}' > "$folder/mp4-conversion.json"
           else
             echo '{"source":"mp4","mp4":"native_browser"}' > "$folder/mp4-conversion.json"
           fi
           test -s "$file"
-          ffprobe -v error -count_frames -show_streams -show_format -of json "$file" > tmp/editorial-live-proof/ffprobe.json
-          ffmpeg -hide_banner -i "$file" -vn -af volumedetect -f null - 2> tmp/editorial-live-proof/audio-check.txt
+          ffprobe -v error -count_frames -show_streams -show_format -of json "$file" > tmp/editorial-short-2d-offline/ffprobe.json
+          ffmpeg -hide_banner -i "$file" -vn -af volumedetect -f null - 2> tmp/editorial-short-2d-offline/audio-check.txt
           python - <<'PY'
           import json,re
           from pathlib import Path
-          p=Path('tmp/editorial-live-proof')
+          p=Path('tmp/editorial-short-2d-offline')
           report=json.loads((p/'report.json').read_text())
           media=json.loads((p/'ffprobe.json').read_text())
           video=next(s for s in media['streams'] if s['codec_type']=='video')
@@ -136,12 +114,14 @@ jobs:
           assert abs(float(media['format']['duration'])-(report['timelineSeconds']+.35))<.2,media
           match=re.search(r'mean_volume: (-?[\d.]+) dB',(p/'audio-check.txt').read_text())
           assert match and float(match.group(1))>-50,'Encoded audio missing or silent'
+          assert report['providerRequests']==0
+          assert not any(i['code'] in ('empty_art','small_art','little_motion') for i in report['review']['issues']),report['review']
           PY
       - name: Archive actual video proof
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: motion-2d-bounded-high-proof
-          path: tmp/editorial-live-proof/
+          name: motion-2d-composition-evidence
+          path: tmp/editorial-short-2d-offline/
           retention-days: 7
           if-no-files-found: warn

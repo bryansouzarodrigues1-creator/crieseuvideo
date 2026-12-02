@@ -30,10 +30,11 @@ function motionKeys(kind:Motion,at:number,dir:number){
  const scale=kind==='grow'?.58:.88;
  const full={dx:0,dy:0,rotation:0,scale:1,opacity:1};
  const hidden={dx,dy,rotation:0,scale,opacity:0};
- const keys=at>0?[{time:0,...hidden,ease:'step'},{time:at,...hidden,ease:'step'}]:[{time:0,...hidden,ease:'linear'}];
+ const initial={dx:0,dy:0,rotation:0,scale:Math.max(scale,.88),opacity:1};
+ const keys=at>0?[{time:0,...hidden,ease:'step'},{time:at,...hidden,ease:'step'}]:[{time:0,...initial,ease:'linear'}];
  // Keep an intentional reveal and visible development, not a constant idle bounce.
  const end=Math.min(4,at+(kind==='grow'?1.2:.85));
- keys.push({time:Math.min(end-.01,at+.20),dx,dy,rotation:0,scale,opacity:1,ease:'linear'});
+ if(at>0)keys.push({time:Math.min(end-.01,at+.20),dx,dy,rotation:0,scale,opacity:1,ease:'linear'});
  keys.push({time:end,...full,ease:'smooth'});
  return keys;
 }
@@ -55,13 +56,14 @@ export function compileShort2D(raw:unknown,script:string,aspect:ExplainerPlan['a
   if(typeof s.text!=='string'||!clean(s.text)||count(s.text)>18||!inList(s.layout,Object.keys(layouts) as (keyof typeof layouts)[])||!Array.isArray(s.objects)||s.objects.length!==layouts[s.layout])throw Error('Cena 2D inválida.');
   const text=clean(s.text);
   if(s.label!==undefined&&(typeof s.label!=='string'||s.label.length>24||!text.toLocaleLowerCase('pt-BR').includes(s.label.toLocaleLowerCase('pt-BR'))))throw Error('Destaque não consta na narração.');
-  const slots=s.layout==='hero'?[[0,45,600,560]]:s.layout==='steps'?[[0,-190,400,180],[0,35,400,180],[0,260,400,180]]:s.layout==='flow'?[[-250,45,320,420],[250,45,320,420]]:[[-215,45,355,470],[215,45,355,470]];
+  const portrait=aspect==='9:16';
+  const slots=s.layout==='hero'?[[0,45,700,650]]:s.layout==='steps'?[[0,-215,490,195],[0,35,490,195],[0,285,490,195]]:s.layout==='flow'?(portrait?[[0,-155,520,300],[0,255,520,300]]:[[-250,45,350,420],[250,45,350,420]]):[[-205,45,375,490],[205,45,375,490]];
   const objects=s.objects.map(record);
   if(objects[0]!.at!==0||objects.some((o,i)=>i>0&&(typeof o.at!=='number'||typeof objects[i-1]!.at!=='number'||o.at<=Number(objects[i-1]!.at))))throw Error('A ação deve começar no tempo zero e progredir em ordem.');
   const drawingRaw:unknown[]=objects.map((o,i)=>objectShape(o,...slots[i]! as [number,number,number,number],theme.accent,i%2?1:-1));
-  if(s.layout==='flow')drawingRaw.splice(1,0,{type:'arrow',x:0,y:45,size:.40,color:theme.accent,strokeWidth:0,anim:'none',motion:motionKeys('appear',Number(objects[1]!.at),1)});
+  if(s.layout==='flow')drawingRaw.splice(1,0,{type:'arrow',x:0,y:45,rot:portrait?90:0,size:.46,color:theme.accent,strokeWidth:0,anim:'none',motion:motionKeys('appear',Number(objects[1]!.at),1)});
   const drawing=normalizeDrawing(drawingRaw);if(!drawing||drawing.length!==drawingRaw.length)throw Error('Não foi possível compilar objetos.');
-  return {text,visual:'custom',composition:'authored',actionDuration:4,camera:'static',mood:'neutral',palette:'night',label:typeof s.label==='string'&&s.label.trim()?s.label:undefined,backdrop:{top:theme.top,bottom:theme.bottom,elements:[{type:'rect',x:500,y:940,w:1000,h:120,color:theme.top}]},drawing};
+  return {text,visual:'custom',composition:'authored',motion2d:true,actionDuration:4,camera:'static',mood:'neutral',palette:'night',label:typeof s.label==='string'&&s.label.trim()?s.label:undefined,backdrop:{top:theme.top,bottom:theme.bottom,elements:[{type:'rect',x:500,y:940,w:1000,h:120,color:theme.top}]},drawing};
  });
  if(clean(scenes.map(s=>s.text).join(' '))!==clean(script))throw Error('O roteiro foi alterado.');
  // A scene sequence cannot just be the same composition with different subtitles.

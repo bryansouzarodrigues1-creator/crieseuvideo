@@ -369,7 +369,7 @@ function city(c: CanvasRenderingContext2D, w: number, h: number, u: number, loca
   c.restore();
 }
 
-function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t: number, shapes: Shape[], talk: number, beat: number, authored=false, groups:readonly EditorialGroup[]=[] ) {
+function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t: number, shapes: Shape[], talk: number, beat: number, authored=false, groups:readonly EditorialGroup[]=[],motion2d=false ) {
   const shadowed=new Set<string>();
   const firstPerson = shapes.find((x) => x.type === 'person' || x.type === 'bust');
   shapes.forEach((sh, i) => {
@@ -455,7 +455,7 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
         break;
       }
       case 'phone': case 'laptop': case 'pin': case 'scale': case 'chart': case 'coin': case 'clock': case 'stamp': case 'xmark': case 'check': case 'hand': case 'dog': case 'cat': case 'crowd': case 'skyline':
-        drawProp(c, sh.type, (sh.size || 1) * u, sh.color, st, t + i, local - d, sh.text); break;
+        drawProp(c, sh.type, (sh.size || 1) * u, sh.color, st, t + i, local - d, sh.text,motion2d); break;
       case 'car': case 'house': case 'tree': case 'cloud': case 'building': case 'sun': case 'moon': case 'heart': case 'arrow': case 'bubble':
         drawObject(c, sh.type, (sh.size || 1) * u, sh.color, st, t + i, lw, sh.anim === 'drive' || sh.anim === 'walk', sh.text); break;
       case 'actor': {
@@ -597,7 +597,7 @@ function drawHero(c: CanvasRenderingContext2D, scene: ExplainerScene, local: num
       if(!depth){
         const pose=editorialCameraPose(shot,'middle',local,duration,false);
         c.save();c.translate(pose.x*u,pose.y*u);c.scale(pose.scale,pose.scale);
-        customDrawing(c,u,local,t,shapes,talk,beat,scene.composition==='authored',scene.groups);c.restore();break;
+        customDrawing(c,u,local,t,shapes,talk,beat,scene.composition==='authored',scene.groups,scene.motion2d===true);c.restore();break;
       }
       for(const layer of ['back','middle','front'] as const){
         const pose=editorialCameraPose(shot,layer,local,duration,true);
@@ -639,7 +639,7 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   if(pass==='background')return;
   const wd = wordAt(scene, local);
   const talk = wd?.speaking ? 0.35 + 0.65 * Math.abs(Math.sin(wd.since * 17 + wd.index)) * (1 - 0.4 * clamp(wd.since / 0.5)) : 0;
-  const portrait = h > w, k = portrait ? 1.15 : 0.9;
+  const portrait = h > w, k = !depth&&scene.motion2d===true?Infinity:portrait ? 1.15 : 0.9;
   const outerLabel = !!scene.label && !LABEL_IN_PROP.has(scene.visual);
   const z = frameZones(w, h, outerLabel);
   if(depth&&scene.visual==='custom'&&scene.composition==='authored'&&scene.stage==='immersive'){
@@ -764,7 +764,7 @@ function drawObject(c: CanvasRenderingContext2D, type: string, z: number, col: s
 
 
 /** Polished sticker-style props the AI can freely combine (all drawn in code, no images). */
-function drawProp(c: CanvasRenderingContext2D, type: string, z: number, col: string | undefined, st: string, t: number, lt: number, text?: string) {
+function drawProp(c: CanvasRenderingContext2D, type: string, z: number, col: string | undefined, st: string, t: number, lt: number, text?: string,motion2d=false) {
   const lw = 7 * z, sp = (d: number) => spring((lt - d) / 0.35);
   switch (type) {
     case 'phone': {
@@ -817,9 +817,9 @@ function drawProp(c: CanvasRenderingContext2D, type: string, z: number, col: str
       break;
     }
     case 'coin': {
-      const sq = Math.abs(Math.cos(t * 2.5));
+      const sq = motion2d?1:Math.abs(Math.cos(t * 2.5));
       c.beginPath(); c.ellipse(0, 0, 80 * z * Math.max(0.15, sq), 80 * z, 0, 0, Math.PI * 2); shape(c, col || '#FFC23D', lw, st);
-      if (sq > 0.4) { c.font = FONT(80 * z * sq); c.fillStyle = '#C98A00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 4 * z); }
+      if (sq > 0.4) { c.font = FONT(80 * z * sq); c.fillStyle = motion2d?'#111C30':'#C98A00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 4 * z); }
       break;
     }
     case 'clock': {

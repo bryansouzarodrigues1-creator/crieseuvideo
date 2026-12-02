@@ -54,3 +54,16 @@ it('sends bounded High request with no retry and leaves standard profile intact'
   expect(config(1)).toMatchObject({maxOutputTokens:32768,thinkingConfig:{thinkingLevel:'high'}});
  }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();}
 });
+
+it('uses vertical flow composition, keeps first asset visible, and retains hidden future action',()=>{
+ const p=compileShort2D(raw,script,'9:16',{});
+ const q=compileShort2D(raw,script,'16:9',{});
+ const first=p.scenes[0]!.drawing!,wide=q.scenes[0]!.drawing!;
+ expect(p.scenes[0]!.motion2d).toBe(true);
+ expect(first[0]!.x).toBeCloseTo(first[2]!.x);
+ expect(first[0]!.y).toBeLessThan(first[2]!.y);
+ expect(first[1]!.rot).toBe(90);
+ expect(wide[1]!.rot).toBe(0);
+ expect(first[0]!.motion![0]!.opacity).toBe(1);
+ expect(first[2]!.motion![0]!.opacity).toBe(0);
+});
