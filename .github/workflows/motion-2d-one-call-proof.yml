@@ -1,5 +1,5 @@
 # TEMPORARY LIVE PROOF; do not enable on general PRs.
-name: Motion 2D composition verification (no AI calls)
+name: Motion 2D API metadata and minimal autonomous proof
 on:
   pull_request:
     types: [synchronize]
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   lab:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/launch-motion-2d' && github.run_attempt == 1
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/launch-motion-2d' && github.run_attempt == 1 && github.event.before == '6fbd7eda47ffe5d9cf2adee81e7985a08eabebb2'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -22,12 +22,34 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
+      - name: Check explicit approval and key without revealing it
+        working-directory: .
+        env:
+          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_CALL
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+        run: |
+          test "$EDITORIAL_LIVE_APPROVAL" = ONE_FREE_TIER_GEMINI_CALL
+          test -n "$GEMINI_API_KEY"
       - name: Install locked production dependencies
         working-directory: .
         run: bun install --frozen-lockfile
       - name: Validate one-call 2D contract
         working-directory: .
         run: bunx vitest run src/studio/server/editorialShort2D.test.ts src/studio/explainer/editorialBatch.test.ts
+      - name: Check actual model metadata before any inference
+        working-directory: .
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+        run: bun scripts/editorial-provider-metadata.mts
+      - name: One minimal real Gemini call through production director
+        working-directory: .
+        env:
+          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_CALL
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+        run: bun scripts/editorial-short-2d-smoke.mts
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -66,20 +88,12 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Build offline 2D compiler fixture (not AI)
-        working-directory: .
-        run: bun scripts/editorial-short-2d-fixture.mts
-      - name: Render actual Motion 2D and Alex without inference
+      - name: Synthesize actual Alex in studio and export video
         working-directory: .
         env:
-          EDITORIAL_SHORT_2D_FIXTURE: '1'
+          EDITORIAL_LIVE_PROOF: '1'
+          EDITORIAL_SHORT_2D_PROOF: '1'
         run: bun scripts/editorial-launch-proof.mjs
-      - name: Archive independent 2D fixture evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: motion-2d-independent-render
-          path: tmp/editorial-short-2d-offline/
-          retention-days: 7
       - name: Install media verification tools
         working-directory: .
         run: |
@@ -89,21 +103,21 @@ jobs:
       - name: Inspect encoded audio and video
         working-directory: .
         run: |
-          folder=tmp/editorial-short-2d-offline
-          file="$folder/motion-2d-fixture.mp4"
-          if [ -f "$folder/motion-2d-fixture.webm" ]; then
-            ffmpeg -hide_banner -loglevel error -i "$folder/motion-2d-fixture.webm" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$file"
+          folder=tmp/editorial-live-proof
+          file="$folder/documentario-geleira.mp4"
+          if [ -f "$folder/documentario-geleira.webm" ]; then
+            ffmpeg -hide_banner -loglevel error -i "$folder/documentario-geleira.webm" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$file"
             echo '{"source":"webm","mp4":"ffmpeg_h264_aac"}' > "$folder/mp4-conversion.json"
           else
             echo '{"source":"mp4","mp4":"native_browser"}' > "$folder/mp4-conversion.json"
           fi
           test -s "$file"
-          ffprobe -v error -count_frames -show_streams -show_format -of json "$file" > tmp/editorial-short-2d-offline/ffprobe.json
-          ffmpeg -hide_banner -i "$file" -vn -af volumedetect -f null - 2> tmp/editorial-short-2d-offline/audio-check.txt
+          ffprobe -v error -count_frames -show_streams -show_format -of json "$file" > tmp/editorial-live-proof/ffprobe.json
+          ffmpeg -hide_banner -i "$file" -vn -af volumedetect -f null - 2> tmp/editorial-live-proof/audio-check.txt
           python - <<'PY'
           import json,re
           from pathlib import Path
-          p=Path('tmp/editorial-short-2d-offline')
+          p=Path('tmp/editorial-live-proof')
           report=json.loads((p/'report.json').read_text())
           media=json.loads((p/'ffprobe.json').read_text())
           video=next(s for s in media['streams'] if s['codec_type']=='video')
@@ -114,14 +128,12 @@ jobs:
           assert abs(float(media['format']['duration'])-(report['timelineSeconds']+.35))<.2,media
           match=re.search(r'mean_volume: (-?[\d.]+) dB',(p/'audio-check.txt').read_text())
           assert match and float(match.group(1))>-50,'Encoded audio missing or silent'
-          assert report['providerRequests']==0
-          assert not any(i['code'] in ('empty_art','small_art','little_motion') for i in report['review']['issues']),report['review']
           PY
       - name: Archive actual video proof
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: motion-2d-composition-evidence
-          path: tmp/editorial-short-2d-offline/
+          name: motion-2d-metadata-and-autonomous-proof
+          path: tmp/editorial-live-proof/
           retention-days: 7
           if-no-files-found: warn

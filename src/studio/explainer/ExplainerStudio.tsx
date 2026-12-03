@@ -1,4 +1,4 @@
-import {isShort2DScript,short2DPrompt,importShort2DJson} from './editorialShort2D';
+import {isShort2DScript} from './editorialShort2D';
 import {startEditorialBatch,batchMatches,acceptEditorialBlock,batchPlan,batchContinuity,type EditorialBatch} from './editorialBatch';
 import {DEFAULT_DIRECTION,EDITORIAL_STYLES,STYLE_LABEL,normalizeDirection,type EditorialStyle} from './editorialDirection';
 import {exportEditorialVideo} from './editorialExport';
@@ -83,8 +83,6 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
   const [reason, setReason] = useState('');
   const [mode, setMode] = useState<'creative' | 'gallery'>('creative');
   const [fast2D,setFast2D]=useState(true);
-  const [external2D,setExternal2D]=useState(false);
-  const [externalJson,setExternalJson]=useState('');
   const [projectId, setProjectId] = useState(() => `p${Date.now().toString(36)}`);
   const [projects, setProjects] = useState<SavedProject[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
@@ -492,22 +490,6 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
     } catch (e: any) { setNote(e.message); } finally { generationLock.current=false;setBusy(false); }
   };
 
-  const importExternal2D=async()=>{
-    if(busy||partial||recording!==null||generationLock.current||engine!=='2d'||mode!=='creative'||!fast2D)return;
-    generationLock.current=true;setBusy(true);
-    try{
-      const {data}=await supabase.auth.getSession();
-      if(!data.session?.access_token)throw Error('Entre com sua conta antes de importar uma direção.');
-      const imported=importShort2DJson(externalJson,script,aspect,direction);
-      if(plan.scenes.length&&!window.confirm('Substituir as cenas atuais pela direção importada?'))return;
-      setPlaying(false);trackRef.current=null;setTrackName('');
-      setBatch(null);setPlan(imported);seek(0);
-      setProposal(null);setUndoEdit(null);setGenId(null);setRated(null);setReason('');
-      try{setReview({plan:imported,engine:'2d',report:inspectEditorialFrames(imported)});}catch{setReview(null);}
-      setExternalJson('');setExternal2D(false);
-      setNote('Direção externa importada e validada. Origem não verificada; nenhuma chamada à API do site. Gere ou importe a narração para exportar.');
-    }catch(e){setNote(e instanceof Error?e.message:String(e));}finally{generationLock.current=false;setBusy(false);}
-  };
   const updateScene = (i: number, patch: Partial<ExplainerPlan['scenes'][number]>) =>
     setPlan((p) => ({ ...p, scenes: p.scenes.map((s, k) => (k === i ? { ...s, ...patch, ...(patch.text !== undefined && patch.text !== s.text ? { voice: undefined } : {}) } : s)) }));
   const jumpTo = (i: number) => seek(sceneStart(plan, i) + 0.6);
@@ -793,16 +775,6 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
               <Button key={a} variant={aspect === a ? 'default' : 'secondary'} size="sm" disabled={busy||partial} onClick={() => { setAspect(a); setPlan((p) => ({ ...p, aspect: a })); }}>{a === '9:16' ? 'Vertical 9:16' : 'Horizontal 16:9'}</Button>
             ))}
           </div>
-          {engine==='2d'&&mode==='creative'&&fast2D&&!partial&&<div className="explainer-advanced-settings">
-            <Button size="sm" variant="outline" disabled={busy||recording!==null} onClick={()=>setExternal2D(v=>!v)}>{external2D?'Fechar importação':'API indisponível? Importar direção externa'}</Button>
-            {external2D&&<>
-              <p className="explainer-sub">Alternativa manual: copie o prompt, envie ao Gemini e cole a resposta JSON. Não envie informações privadas. A origem e o modelo da resposta externa não são verificados pelo site. Nenhuma chamada à API do site será feita.</p>
-              <textarea aria-label="Prompt de direção 2D" readOnly rows={5} style={{width:'100%'}} value={isShort2DScript(script)?short2DPrompt(script,aspect,direction):'Digite um roteiro de até 60 palavras e 450 caracteres.'}/>
-              <Button size="sm" variant="secondary" disabled={busy||!isShort2DScript(script)} onClick={async()=>{try{await navigator.clipboard.writeText(short2DPrompt(script,aspect,direction));setNote('Prompt copiado. Cole no Gemini.');}catch{setNote('Selecione e copie o texto do prompt manualmente.');}}}>Copiar prompt</Button>
-              <textarea aria-label="Resposta JSON da IA externa" placeholder="Cole a resposta JSON" rows={6} maxLength={24000} style={{width:'100%'}} value={externalJson} disabled={busy} onChange={e=>setExternalJson(e.target.value)}/>
-              <Button size="sm" disabled={busy||recording!==null||!externalJson.trim()||!isShort2DScript(script)} onClick={()=>void importExternal2D()}>Validar e importar cenas</Button>
-            </>}
-          </div>}
           <LocalVoiceSettings text={script} disabled={busy||recording!==null} onAudio={engine==='3d'&&engine3dMode==='advanced'?undefined:useOwnAudio}/>
           {engine==='3d'&&engine3dMode==='advanced'&&
             <p className="explainer-sub">Depois de gerar a cena, importe seu áudio no player 3D para incluí-lo no MP4.</p>}
