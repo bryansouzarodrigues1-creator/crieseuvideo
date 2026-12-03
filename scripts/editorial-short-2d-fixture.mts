@@ -1,12 +1,12 @@
 import {mkdir,writeFile} from 'node:fs/promises';
 import {compileShort2D} from '../src/studio/explainer/editorialShort2D';
-const script='Você trabalha para ganhar dinheiro. Parte vai para despesas. Quando investe, seu dinheiro pode crescer. O importante é começar com planejamento.';
+const script='Uma pessoa recebe o salário na carteira. Em casa, usa o dinheiro da carteira para pagar uma conta. Depois, coloca parte do dinheiro restante no cofrinho. Assim, começa a construir sua reserva financeira.';
 const obj=(asset:string,at=0,tone='accent')=>({asset,at,tone,motion:'grow'});
-const raw={title:'Dinheiro',styleResolved:'finance',theme:'midnight',scenes:[
- {text:'Você trabalha para ganhar dinheiro.',layout:'flow',objects:[obj('person'),obj('coin',1.5,'success')]},
- {text:'Parte vai para despesas.',layout:'compare',objects:[obj('coin'),obj('house',1.3,'warning')]},
- {text:'Quando investe, seu dinheiro pode crescer.',layout:'flow',objects:[obj('coin'),obj('chart',2,'success')]},
- {text:'O importante é começar com planejamento.',layout:'hero',objects:[obj('clock')]}
+const raw={title:'Transferências — prova de engenharia',styleResolved:'finance',theme:'midnight',scenes:[
+ {text:'Uma pessoa recebe o salário na carteira.',layout:'transfer',environment:'office',objects:[obj('person'),obj('wallet',.7,'warning'),obj('banknote',1.4,'success')]},
+ {text:'Em casa, usa o dinheiro da carteira para pagar uma conta.',layout:'transfer',environment:'home',objects:[obj('wallet'),obj('bill',.8,'warning'),obj('banknote',1.6,'success')]},
+ {text:'Depois, coloca parte do dinheiro restante no cofrinho.',layout:'transfer',environment:'home',objects:[obj('wallet'),obj('piggybank',.8,'warning'),obj('coin',1.6,'success')]},
+ {text:'Assim, começa a construir sua reserva financeira.',layout:'hero',environment:'abstract',objects:[obj('piggybank',0,'success')]}
 ]};
 const out='tmp/editorial-short-2d-offline';
 await mkdir(out,{recursive:true});
