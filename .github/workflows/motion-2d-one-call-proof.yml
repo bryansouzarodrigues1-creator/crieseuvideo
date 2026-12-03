@@ -1,18 +1,17 @@
-# TEMPORARY exact-plan replay; no inference request.
-name: Motion 2D replay of autonomous Gemini plan (no AI)
+# TEMPORARY LIVE PROOF; do not enable on general PRs.
+name: Motion 2D autonomous environment direction proof
 on:
   pull_request:
     types: [synchronize]
     branches: [main]
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: editorial-live-proof
   cancel-in-progress: false
 jobs:
   lab:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/launch-motion-2d' && github.run_attempt == 1 && github.event.before == 'cc15c681c63b19b6f6579192609febe74c404c79'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/launch-motion-2d' && github.run_attempt == 1 && github.event.before == 'bf2c54f255f351227b48b7bea8959cbd77e1693c'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -23,35 +22,62 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
+      - name: Check explicit approval and key without revealing it
+        working-directory: .
+        env:
+          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_CALL
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+        run: |
+          test "$EDITORIAL_LIVE_APPROVAL" = ONE_FREE_TIER_GEMINI_CALL
+          test -n "$GEMINI_API_KEY"
       - name: Install locked production dependencies
         working-directory: .
         run: bun install --frozen-lockfile
       - name: Validate one-call 2D contract
         working-directory: .
         run: bunx vitest run src/studio/server/editorialShort2D.test.ts src/studio/explainer/editorialBatch.test.ts
-      - name: Recover the actual autonomous Gemini plan and voice
-        uses: actions/download-artifact@v4
-        with:
-          name: motion-2d-metadata-and-autonomous-proof
-          run-id: '46999830090'
-          github-token: ${{ github.token }}
-          path: tmp/editorial-replay-input
-      - name: Verify the recorded source and prepare exact replay
+      - name: Check actual model metadata before any inference
         working-directory: .
-        run: |
-          mkdir -p tmp/editorial-live-proof
-          cp tmp/editorial-replay-input/plan.json tmp/editorial-live-proof/plan.json
-          cp tmp/editorial-replay-input/provider.json tmp/editorial-live-proof/original-provider.json
-          cp tmp/editorial-replay-input/alex.wav tmp/editorial-live-proof/original-alex.wav
-          cp tmp/editorial-replay-input/report.json tmp/editorial-live-proof/original-report.json
-          node -e 'const p=require("./tmp/editorial-live-proof/plan.json"),r=require("./tmp/editorial-live-proof/original-provider.json");if(p.source!=="gemini"||r.status!==200||r.calls!==1||r.thinkingLevel!=="high")process.exit(1)'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+        run: bun scripts/editorial-provider-metadata.mts
+      - name: One minimal real Gemini call through production director
+        working-directory: .
+        env:
+          EDITORIAL_LIVE_APPROVAL: ONE_FREE_TIER_GEMINI_CALL
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+        run: bun scripts/editorial-short-2d-smoke.mts
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: WAV validation (no model)
+        run: node --test wav.test.mjs
+      - name: Install experimental SDK, no lifecycle scripts
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Prepare WASM and build isolated lab (no weights)
+        run: npm run prepare && npm run build
+      - name: Download public pinned Kokoro weights (no inference API)
+        run: |
+          mkdir -p public/models
+          curl --fail --location --retry 1 --max-time 180 'https://huggingface.co/litert-community/Kokoro-82M/resolve/5d1501fdcec28c65d5136aacd6c6c4a1d36d666a/kokoro_int8_fp16.litertlm' -o public/models/kokoro_int8_fp16.litertlm
+          test "$(stat -c %s public/models/kokoro_int8_fp16.litertlm)" -gt 100000000
+          mkdir -p proof
+          sha256sum public/models/kokoro_int8_fp16.litertlm > proof/model-sha256.txt
+      - name: Install test browser
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          npx playwright install chromium
+      - name: Verify model integrity and prepare same-origin studio bundle
+        run: |
+          echo 'e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1  public/models/kokoro_int8_fp16.litertlm' | sha256sum -c -
+          node prepare-studio.mjs
       - uses: oven-sh/setup-bun@v2
       - name: Install actual studio dependencies
         working-directory: .
-        run: bun install --frozen-lockfile && bun add --no-save playwright@1.57.0 && bunx playwright install chromium
+        run: bun install --frozen-lockfile && bun add --no-save playwright@1.57.0
       - name: Start actual studio
         working-directory: .
         run: |
@@ -62,12 +88,11 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Replay original Alex audio and original Gemini plan in production renderer
+      - name: Synthesize actual Alex in studio and export video
         working-directory: .
         env:
           EDITORIAL_LIVE_PROOF: '1'
           EDITORIAL_SHORT_2D_PROOF: '1'
-          EDITORIAL_EXACT_REPLAY: '1'
         run: bun scripts/editorial-launch-proof.mjs
       - name: Install media verification tools
         working-directory: .
@@ -108,7 +133,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: motion-2d-exact-gemini-replay
+          name: motion-2d-autonomous-environments
           path: tmp/editorial-live-proof/
           retention-days: 7
           if-no-files-found: warn

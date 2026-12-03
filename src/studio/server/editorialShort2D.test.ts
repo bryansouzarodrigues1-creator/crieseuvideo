@@ -78,3 +78,14 @@ it('imports external JSON without invoking a provider, including fenced JSON, wi
  expect(()=>importShort2DJson(fixture,script+' Alterado.', '9:16',{})).toThrow();
  expect(()=>importShort2DJson(' '.repeat(24001),script,'9:16',{})).toThrow();
 });
+
+it('allows the director to select distinct concrete environments and staged layouts',()=>{
+ const directed={...raw,scenes:raw.scenes.map((s,i)=>({...s,environment:['office','home','abstract','home'][i],layout:i===0?'stage':s.layout}))};
+ const p=compileShort2D(directed,script,'9:16',{});
+ expect(p.scenes[0]!.backdrop!.elements.length).toBeGreaterThan(5);
+ expect(p.scenes[1]!.backdrop).not.toEqual(p.scenes[0]!.backdrop);
+ expect(p.scenes[2]!.backdrop!.elements.length).toBe(1);
+ expect(p.scenes[0]!.drawing!.map(s=>s.type)).toEqual(['person','coin']);
+ expect(()=>compileShort2D({...directed,scenes:[{...directed.scenes[0],environment:'imaginary'},...directed.scenes.slice(1)]},script,'9:16',{})).toThrow();
+ expect(p.scenes.map(s=>s.text).join(' ')).toBe(script);
+});
