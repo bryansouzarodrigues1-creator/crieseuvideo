@@ -1,5 +1,5 @@
 # Offline validation of money transfer rendering. No model API calls.
-name: Motion 2D transfer rendering verification (no AI calls)
+name: Motion 2D authenticated editor browser acceptance (mock network)
 on:
   pull_request:
     types: [synchronize]
@@ -58,6 +58,9 @@ jobs:
         run: bun install --frozen-lockfile && bun add --no-save playwright@1.57.0
       - name: Start actual studio
         working-directory: .
+        env:
+          VITE_SUPABASE_URL: https://qa-studio.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_test_only
         run: |
           mkdir -p tmp/editorial-live-proof
           bunx vite --host 127.0.0.1 --port 4198 --strictPort >tmp/editorial-live-proof/vite.log 2>&1 &
@@ -69,59 +72,42 @@ jobs:
       - name: Build offline 2D compiler fixture (not AI)
         working-directory: .
         run: bun scripts/editorial-short-2d-fixture.mts
-      - name: Render actual Motion 2D and Alex without inference
+      - name: Exercise real editor with simulated authentication and API, real Alex and download
         working-directory: .
-        env:
-          EDITORIAL_SHORT_2D_FIXTURE: '1'
-        run: bun scripts/editorial-launch-proof.mjs
-      - name: Archive independent 2D fixture evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: motion-2d-independent-render
-          path: tmp/editorial-short-2d-offline/
-          retention-days: 7
+        run: bun scripts/motion-2d-editor-browser-qa.mjs
       - name: Install media verification tools
         working-directory: .
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg
           ffprobe -version | head -1
-      - name: Inspect encoded audio and video
+      - name: Verify downloaded video and audible narration
         working-directory: .
         run: |
-          folder=tmp/editorial-short-2d-offline
-          file="$folder/motion-2d-fixture.mp4"
-          if [ -f "$folder/motion-2d-fixture.webm" ]; then
-            ffmpeg -hide_banner -loglevel error -i "$folder/motion-2d-fixture.webm" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart "$file"
-            echo '{"source":"webm","mp4":"ffmpeg_h264_aac"}' > "$folder/mp4-conversion.json"
-          else
-            echo '{"source":"mp4","mp4":"native_browser"}' > "$folder/mp4-conversion.json"
-          fi
+          folder=tmp/motion-2d-editor-qa
+          file=$(find "$folder" -maxdepth 1 -name 'editor-download.*' -type f | head -1)
           test -s "$file"
-          ffprobe -v error -count_frames -show_streams -show_format -of json "$file" > tmp/editorial-short-2d-offline/ffprobe.json
-          ffmpeg -hide_banner -i "$file" -vn -af volumedetect -f null - 2> tmp/editorial-short-2d-offline/audio-check.txt
+          ffprobe -v error -count_frames -show_streams -show_format -of json "$file" > "$folder/ffprobe.json"
+          ffmpeg -hide_banner -i "$file" -vn -af volumedetect -f null - 2> "$folder/audio-check.txt"
           python - <<'PY'
           import json,re
           from pathlib import Path
-          p=Path('tmp/editorial-short-2d-offline')
+          p=Path('tmp/motion-2d-editor-qa')
           report=json.loads((p/'report.json').read_text())
           media=json.loads((p/'ffprobe.json').read_text())
           video=next(s for s in media['streams'] if s['codec_type']=='video')
           audio=next(s for s in media['streams'] if s['codec_type']=='audio')
-          assert int(video['nb_read_frames'])==report['frames'],video
-          assert video['width']==720 and video['height']==1280
-          assert video['codec_name']=='h264' and audio['codec_name']=='aac',(video,audio)
-          assert abs(float(media['format']['duration'])-(report['timelineSeconds']+.35))<.2,media
+          assert (video['width'],video['height'])==(720,1280)
+          assert abs(float(media['format']['duration'])-report['expectedDuration'])<.25
+          assert int(video['nb_read_frames'])==round(report['expectedDuration']*30)
           match=re.search(r'mean_volume: (-?[\d.]+) dB',(p/'audio-check.txt').read_text())
-          assert match and float(match.group(1))>-50,'Encoded audio missing or silent'
-          assert report['providerRequests']==0
-          assert not any(i['code'] in ('empty_art','small_art','little_motion') for i in report['review']['issues']),report['review']
+          assert match and float(match.group(1))>-50
           PY
-      - name: Archive actual video proof
+      - name: Archive real browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: motion-2d-transfer-fixture
-          path: tmp/editorial-short-2d-offline/
+          name: motion-2d-editor-browser-acceptance
+          path: tmp/motion-2d-editor-qa/
           retention-days: 7
           if-no-files-found: warn
