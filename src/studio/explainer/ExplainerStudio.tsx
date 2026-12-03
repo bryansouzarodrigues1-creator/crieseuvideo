@@ -15,6 +15,8 @@ import { listProjects, saveProject, deleteProject, listGallery, addToGallery, re
 import { Button } from '@/components/ui/button';
 import { ExplainerPlan, VISUALS, MOODS, buildFallbackPlan, fitToTrack, totalDuration, sceneAt, sceneStart, sceneDuration, SCENE_LEAD, type Visual, type Mood } from './plan';
 import { LocalVoiceSettings } from '../components/LocalVoiceSettings';
+import {synthesizeAlexInBrowser,type AlexBrowserOptions} from '../components/alexBrowser';
+import {assembleEditorialNarration} from './editorialNarration';
 import { drawExplainerFrame, drawOverlay } from './render';
 import { inspectEditorialFrames,type EditorialReview } from './editorialReview';
 import { previewEditorialRepair,type RepairPreview } from './editorialRepairPreview';
@@ -276,6 +278,26 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
       setNote('Áudio importado localmente. Se ainda não houver cenas, escreva o roteiro e crie a animação quando desejar. Nenhuma IA foi chamada para importar.');
       return true;
     } catch (e: any) { setNote(e.message || 'Áudio inválido.'); return false; }
+  };
+  // Use real scene clip lengths as in the successful autonomous render proof.
+  const generateSceneAlex=async(options:Omit<AlexBrowserOptions,'text'>)=>{
+    if(busy||partial||recording!==null||generationLock.current||engine!=='2d'||!plan.scenes.length)throw Error('Crie as cenas 2D antes de gerar a narração sincronizada.');
+    if(plan.scenes.map(s=>s.text.trim()).join(' ').replace(/\s+/g,' ')!==script.trim().replace(/\s+/g,' '))throw Error('As cenas não correspondem ao roteiro atual. Gere a direção antes da voz.');
+    generationLock.current=true;setBusy(true);setPlaying(false);
+    try{
+      unlockAudio();const ac=ctx();const clips:AudioBuffer[]=[];
+      for(let i=0;i<plan.scenes.length;i++){
+        if(options.signal.aborted)throw Error('Narração cancelada.');
+        options.onStatus?.('Narração da cena '+(i+1)+' de '+plan.scenes.length);
+        const file=await synthesizeAlexInBrowser({...options,text:plan.scenes[i]!.text,onStatus:s=>options.onStatus?.('Cena '+(i+1)+'/'+plan.scenes.length+': '+s)});
+        clips.push(await ac.decodeAudioData(await file.arrayBuffer()));
+      }
+      if(options.signal.aborted)throw Error('Narração cancelada.');
+      const timed=assembleEditorialNarration(plan,clips,ac);
+      trackRef.current=timed.track;setTrackName('Alex · sincronizado por cena');setPlan(timed.plan);seek(0);
+      try{setReview({plan:timed.plan,engine:'2d',report:inspectEditorialFrames(timed.plan)});}catch{setReview(null);}
+      setNote('Alex sincronizado com as durações reais de cada cena. Nenhuma chamada à IA de direção.');
+    }finally{generationLock.current=false;setBusy(false);}
   };
   const removeTrack = () => { trackRef.current = null; setTrackName(''); setPlaying(false); setPlan((p) => ({ ...p, track: undefined, scenes: p.scenes.map(({ voice: _v, ...r }) => r) })); };
   const saveDrawing = (i: number) => {
@@ -775,7 +797,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
               <Button key={a} variant={aspect === a ? 'default' : 'secondary'} size="sm" disabled={busy||partial} onClick={() => { setAspect(a); setPlan((p) => ({ ...p, aspect: a })); }}>{a === '9:16' ? 'Vertical 9:16' : 'Horizontal 16:9'}</Button>
             ))}
           </div>
-          <LocalVoiceSettings text={script} disabled={busy||recording!==null} onAudio={engine==='3d'&&engine3dMode==='advanced'?undefined:useOwnAudio}/>
+          <LocalVoiceSettings text={script} disabled={busy||recording!==null||partial} onAudio={engine==='3d'&&engine3dMode==='advanced'?undefined:useOwnAudio} onSceneAudio={engine==='2d'&&plan.scenes.length&&!partial?generateSceneAlex:undefined}/>
           {engine==='3d'&&engine3dMode==='advanced'&&
             <p className="explainer-sub">Depois de gerar a cena, importe seu áudio no player 3D para incluí-lo no MP4.</p>}
           {partial&&batch&&<div className="explainer-note" role="status">Blocos concluídos: {batch.plans.length}/{batch.parts.length}. A próxima parte mantém a direção artística. A narração integral será ajustada quando todos os blocos estiverem prontos.<Button variant="outline" size="sm" disabled={busy} onClick={()=>{if(window.confirm('Descartar as cenas desta geração incompleta?')){setBatch(null);setPlan({title:'Novo projeto',aspect,engine,scenes:[]});setPlaying(false);seek(0);}}}>Recomeçar</Button></div>}

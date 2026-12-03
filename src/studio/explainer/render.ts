@@ -464,7 +464,7 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
       }
       case 'person': {
         const mood = (MOODS as readonly string[]).includes(sh.mood || '') ? (sh.mood as Mood) : 'neutral';
-        drawCharacter(c, 0, 0, u * 0.55 * (sh.size || 1), mood, t + i, sh === firstPerson ? talk : 0, beat);
+        drawCharacter(c, 0, 0, u * 0.55 * (sh.size || 1), mood, t + i, !motion2d&&sh === firstPerson ? talk : 0, beat);
         break;
       }
     }
@@ -633,8 +633,41 @@ export function drawBoardArt(c: CanvasRenderingContext2D, scene: ExplainerScene,
   c.restore();
 }
 
+/** Semantic 2D presentation: visual atmosphere, not extra narrative objects.
+ * Uses the actual directed composition, without changing the storyboard or action.
+ * Identical in full/background review passes and on every exported frame. */
+function drawMotion2DBackdrop(c:CanvasRenderingContext2D,scene:ExplainerScene,w:number,h:number){
+ const art=scene.backdrop;
+ if(!art)return;
+ drawEditorialBackdrop(c,art,w,h);
+ const objects=scene.drawing??[];
+ const horizontal=objects.length===2&&Math.abs(objects[0]!.x-objects[1]!.x)>100;
+ const u=Math.min(w,h);
+ const candidate=objects.find(s=>s.type==='arrow')?.color??objects[0]?.color??'#53D9F5';
+ const accent=/^#[0-9a-f]{6}$/i.test(candidate)?candidate:'#53D9F5';
+ c.save();
+ try{
+  const x=horizontal?w*.24:w*.50,y=h*.37;
+  const glow=c.createRadialGradient(x,y,0,x,y,u*.83);
+  glow.addColorStop(0,accent+'35');glow.addColorStop(1,accent+'00');
+  if(/^#[0-9a-f]{6}$/i.test(accent)){c.fillStyle=glow;c.fillRect(0,0,w,h);}
+  const step=u*.075;
+  c.fillStyle='rgba(255,255,255,.065)';
+  for(let gy=h*.10;gy<h*.69;gy+=step)for(let gx=w*.075;gx<w*.95;gx+=step){
+    c.beginPath();c.arc(gx,gy,Math.max(1,u*.0022),0,Math.PI*2);c.fill();
+  }
+  // Contrasting bands for the safe caption area without additional text.
+  const fade=c.createLinearGradient(0,h*.60,0,h*.93);
+  fade.addColorStop(0,'rgba(8,14,27,0)');fade.addColorStop(1,'rgba(8,14,27,.58)');
+  c.fillStyle=fade;c.fillRect(0,h*.60,w,h*.40);
+  c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=Math.max(1,u*.002);
+  c.beginPath();c.moveTo(w*.08,h*.085);c.lineTo(w*.92,h*.085);c.stroke();
+ }finally{c.restore();}
+}
+
 function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, index: number, duration: number, w: number, h: number, u: number, t: number, depth=false,pass:EditorialRenderPass='full') {
-  if(scene.backdrop)drawEditorialBackdrop(c,scene.backdrop,w,h);
+  if(!depth&&scene.motion2d===true&&scene.backdrop)drawMotion2DBackdrop(c,scene,w,h);
+  else if(scene.backdrop)drawEditorialBackdrop(c,scene.backdrop,w,h);
   else if (scene.visual === 'city_night') city(c, w, h, u, local); else if (!scene.setting || !drawSetting(c, scene.setting, w, h, t)) sunburst(c, w, h, PAL[scene.palette] || PAL.orange, t);
   if(pass==='background')return;
   const wd = wordAt(scene, local);
@@ -819,6 +852,10 @@ function drawProp(c: CanvasRenderingContext2D, type: string, z: number, col: str
     case 'coin': {
       const sq = motion2d?1:Math.abs(Math.cos(t * 2.5));
       c.beginPath(); c.ellipse(0, 0, 80 * z * Math.max(0.15, sq), 80 * z, 0, 0, Math.PI * 2); shape(c, col || '#FFC23D', lw, st);
+      if(motion2d){
+        c.save();c.shadowColor='transparent';c.strokeStyle='rgba(17,28,48,.34)';c.lineWidth=3*z;c.beginPath();c.arc(0,0,66*z,0,Math.PI*2);c.stroke();
+        c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=4*z;c.lineCap='round';c.beginPath();c.arc(0,0,72*z,Math.PI*1.06,Math.PI*1.65);c.stroke();c.restore();
+      }
       if (sq > 0.4) { c.font = FONT(80 * z * sq); c.fillStyle = motion2d?'#111C30':'#C98A00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 4 * z); }
       break;
     }

@@ -1,4 +1,4 @@
-import {synthesizeAlexInBrowser} from './alexBrowser';
+import {synthesizeAlexInBrowser,type AlexBrowserOptions} from './alexBrowser';
 import {useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 
@@ -8,7 +8,7 @@ export function localPortugueseVoices(voices: readonly SpeechSynthesisVoice[]) {
 
 /** Device speech is a preview only: Web Speech does not return PCM for MP4.
  * No server, provider, remote speech voice or paid fallback is used here. */
-export function LocalVoiceSettings({text,disabled=false,onAudio}:{text:string;disabled?:boolean;onAudio?:(file:File)=>Promise<boolean>}){
+export function LocalVoiceSettings({text,disabled=false,onAudio,onSceneAudio}:{text:string;disabled?:boolean;onAudio?:(file:File)=>Promise<boolean>;onSceneAudio?:(options:Omit<AlexBrowserOptions,'text'>)=>Promise<void>}){
   const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]);
   const [selected,setSelected]=useState('');
   const [rate,setRate]=useState(1);
@@ -57,11 +57,14 @@ export function LocalVoiceSettings({text,disabled=false,onAudio}:{text:string;di
     if(!window.confirm('Gerar Alex neste dispositivo? O primeiro uso pode baixar cerca de 295 MB de modelo e exigir bastante memória. Nenhuma API de voz será chamada.'))return;
     const requested=text,controller=new AbortController();browserAbort.current=controller;
     setGenerating(true);
-    const timer=setTimeout(()=>controller.abort(),300000);
+    const timer=setTimeout(()=>controller.abort(),onSceneAudio?600000:300000);
     try{
-      const file=await synthesizeAlexInBrowser({text:requested,speed:rate,signal:controller.signal,onStatus:setNote});
-      if(controller.signal.aborted||currentText.current!==requested)throw Error('O roteiro mudou. Gere novamente para sincronizar a narração.');
-      if(!await onAudio(file))throw Error('O áudio não pôde ser importado.');
+      if(onSceneAudio){await onSceneAudio({speed:rate,signal:controller.signal,onStatus:setNote});}
+      else{
+        const file=await synthesizeAlexInBrowser({text:requested,speed:rate,signal:controller.signal,onStatus:setNote});
+        if(controller.signal.aborted||currentText.current!==requested)throw Error('O roteiro mudou. Gere novamente para sincronizar a narração.');
+        if(!await onAudio(file))throw Error('O áudio não pôde ser importado.');
+      }
       setNote('Narração Alex gerada neste aparelho e adicionada ao vídeo.');
     }catch(e){setNote((e instanceof Error?e.message:String(e))+' Nenhum fallback pago foi acionado.');}
     finally{clearTimeout(timer);browserAbort.current=null;setGenerating(false);}
@@ -105,7 +108,7 @@ export function LocalVoiceSettings({text,disabled=false,onAudio}:{text:string;di
     {onAudio&&<div style={{display:'grid',gap:8,marginTop:12}}>
       <strong>Kokoro Alex · voz neural no navegador (experimental)</strong>
       <p className="explainer-sub">Sem servidor no computador, quando o pacote local estiver disponibilizado. Modelo de cerca de 295 MB; use Wi-Fi. Compatibilidade em Android ainda em validação.</p>
-      <Button type="button" size="sm" disabled={disabled||generating||!text.trim()||text.length>1500} onClick={()=>void generateBrowserAlex()}>Gerar Alex neste aparelho</Button>
+      <Button type="button" size="sm" disabled={disabled||generating||!text.trim()||text.length>1500} onClick={()=>void generateBrowserAlex()}>{onSceneAudio?'Gerar Alex sincronizado por cena':'Gerar Alex neste aparelho'}</Button>
       {generating&&<Button type="button" size="sm" variant="outline" onClick={()=>browserAbort.current?.abort()}>Cancelar geração no navegador</Button>}
       <strong>Kokoro Alex · servidor local alternativo</strong>
       <p className="explainer-sub">Requer o servidor Kokoro no mesmo computador. Não é uma API remota. O controle de tom acima só afeta a prévia do aparelho.</p>
