@@ -14,24 +14,165 @@ export type Database = {
   }
   public: {
     Tables: {
+      csv_credit_ledger: {
+        Row: {
+          created_at: string
+          delta: number
+          entry_type: string
+          id: string
+          order_id: string | null
+          source_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delta: number
+          entry_type: string
+          id?: string
+          order_id?: string | null
+          source_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          entry_type?: string
+          id?: string
+          order_id?: string | null
+          source_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csv_credit_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "csv_payment_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csv_credit_wallets: {
+        Row: {
+          balance: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      csv_payment_events: {
+        Row: {
+          created_at: string
+          event_id: string
+          event_type: string
+          order_id: string
+          provider_payment_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          event_type: string
+          order_id: string
+          provider_payment_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          event_type?: string
+          order_id?: string
+          provider_payment_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csv_payment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "csv_payment_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      csv_payment_orders: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          credit_count: number
+          expires_at: string | null
+          id: string
+          paid_at: string | null
+          provider_payment_id: string | null
+          provider_qr_id: string | null
+          qr_payload: string | null
+          request_id: string
+          sku: string
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          credit_count: number
+          expires_at?: string | null
+          id?: string
+          paid_at?: string | null
+          provider_payment_id?: string | null
+          provider_qr_id?: string | null
+          qr_payload?: string | null
+          request_id: string
+          sku: string
+          state?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          credit_count?: number
+          expires_at?: string | null
+          id?: string
+          paid_at?: string | null
+          provider_payment_id?: string | null
+          provider_qr_id?: string | null
+          qr_payload?: string | null
+          request_id?: string
+          sku?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       explainer_generations: {
         Row: {
           created_at: string
           engine: string
           id: string
           keywords: string[]
-          plan: Json
+          plan: NonNullable<Json>
           rated_at: string | null
           rating: string | null
           reason: string | null
           script: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           engine?: string
           id?: string
           keywords?: string[]
-          plan: Json
+          plan: NonNullable<Json>
           rated_at?: string | null
           rating?: string | null
           reason?: string | null
@@ -42,7 +183,7 @@ export type Database = {
           engine?: string
           id?: string
           keywords?: string[]
-          plan?: Json
+          plan?: NonNullable<Json>
           rated_at?: string | null
           rating?: string | null
           reason?: string | null
@@ -58,6 +199,7 @@ export type Database = {
           status_code: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id: string
           kind: string
@@ -90,6 +232,7 @@ export type Database = {
           style: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aspect_ratio?: string
           created_at?: string
@@ -127,7 +270,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      csv_apply_verified_payment: {
+        Args: {
+          p_event_id: string
+          p_order_id: string
+          p_provider_payment_id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
