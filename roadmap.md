@@ -26,3 +26,10 @@ Revisão completa da coreografia do motor antigo continua fora desta etapa; víd
 - [x] Personagem com braços, respiração, piscadas, olhar e boca falando; transições de câmera entre cenas.
 - [x] Novos desenhos grátis: gráfico subindo e dinheiro.
 - [ ] Baixar vídeo com voz no aparelho do usuário: não testável no navegador de teste.
+
+## Preparação comercial — criação com revisão por etapas
+- [ ] Exigir aprovação explícita antes de gerar a próxima etapa e exportar o vídeo completo.
+- [ ] Permitir refazer somente a etapa pendente, preservando etapas aprovadas.
+- [ ] Salvar aprovações e permitir reprodução de projetos incompletos.
+- [ ] Verificar fluxo, exportação local e telas sem chamadas reais de IA.
+- [ ] Validar geração real e voz com o proprietário antes de declarar liberação comercial (aguarda autorização específica de consumo).

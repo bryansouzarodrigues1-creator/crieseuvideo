@@ -1,6 +1,9 @@
 import { createFileRoute, ClientOnly } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { lovable } from '@/integrations/lovable';
+import { Button } from '@/components/ui/button';
+import { Clapperboard, ArrowLeft } from 'lucide-react';
 
 const StudioApp = lazy(() => import('@/studio/App'));
 
@@ -10,6 +13,10 @@ export const Route = createFileRoute('/estudio')({
     meta: [
       { title: 'Estúdio CrieSeuVideo — Login e acesso' },
       { name: 'description', content: 'Entre com sua conta Google para acessar o estúdio CrieSeuVideo.' },
+      { property: 'og:title', content: 'Estúdio CrieSeuVideo — Criação por cenas' },
+      { property: 'og:description', content: 'Crie, revise e aprove suas cenas animadas no CrieSeuVideo.' },
+      { property: 'og:type', content: 'website' },
+      { name: 'twitter:card', content: 'summary' },
       { name: 'robots', content: 'noindex, nofollow' },
     ],
   }),
@@ -40,13 +47,12 @@ function StudioAccess() {
     if (busy) return;
     setBusy(true); setError('');
     try {
-      const { error: loginError } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin + '/estudio' },
+      const { error: loginError } = await lovable.auth.signInWithOAuth('google', {
+        redirect_uri: window.location.origin + '/estudio',
       });
       if (loginError) throw loginError;
     } catch {
-      setError('Não foi possível abrir o login Google. Confira as URLs autorizadas no Supabase.');
+      setError('Não foi possível abrir o Google. Tente entrar novamente em alguns instantes.');
     } finally { setBusy(false); }
   };
 
@@ -58,29 +64,17 @@ function StudioAccess() {
     </ClientOnly>;
   }
 
-  return <main style={{
-    minHeight:'100dvh', display:'grid', placeItems:'center', padding:20, fontFamily:'system-ui,sans-serif',
-    background:'radial-gradient(circle at 80% 5%, #63222f 0, #1b1115 54%, #090909 100%)', color:'#f5f6ff',
-  }}>
-    <section style={{
-      maxWidth:450,width:'100%',background:'#1b1417',border:'1px solid #69404a',
-      padding:'32px 25px',borderRadius:24,boxShadow:'0 20px 90px #0008',
-    }}>
-      <a href="/" style={{fontSize:13,color:'#ff99a8',textDecoration:'none'}}>← Voltar ao lançamento</a>
-      <h1 style={{fontSize:30,fontWeight:900,lineHeight:1.12,margin:'22px 0 10px'}}>Seu estúdio começa aqui.</h1>
-      <p style={{color:'#d0bfc3',lineHeight:1.6,fontSize:15}}>
-        Faça login com o Google para entrar no ambiente experimental do CrieSeuVideo.
-      </p>
+  return <main className="min-h-dvh bg-background text-foreground grid place-items-center p-6">
+    <section className="w-full max-w-md space-y-6">
+      <a href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft size={16}/>Voltar</a>
+      <div className="flex items-center gap-3 text-primary"><Clapperboard size={28}/><strong className="text-xl">CrieSeuVideo</strong></div>
+      <h1 className="text-3xl font-bold">Entre no seu estúdio.</h1>
+      <p className="text-muted-foreground">Sua conta, seus roteiros, suas próximas cenas.</p>
       {status==='loading'
        ? <p role="status">Verificando sua conta…</p>
-       : <button onClick={login} disabled={busy} type="button" style={{
-           width:'100%',marginTop:18,padding:16,border:0,borderRadius:13,
-           background:'#f4f7ff',fontSize:15,fontWeight:800,color:'#241519',cursor:'pointer'
-         }}>{busy?'Abrindo Google…':'Entrar com Google'}</button>}
-      {error && <p role="alert" style={{color:'#fecaca',lineHeight:1.5}}>{error}</p>}
-      <p style={{fontSize:12,color:'#ae9ca3',lineHeight:1.6,marginTop:22}}>
-        O estúdio está em desenvolvimento. Acesso à conta não inclui compra, créditos ou promessa de renda.
-      </p>
+       : <Button onClick={login} disabled={busy} type="button" className="w-full">{busy?'Abrindo Google…':'Entrar com Google'}</Button>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <p className="text-xs text-muted-foreground">O acesso não inclui créditos de geração. O estúdio permanece em validação.</p>
     </section>
   </main>;
 }

@@ -23,7 +23,7 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
     : [];
   const refs=gallery.map(g=>({id:g.id.slice(0,80),name:g.name.slice(0,100)}));
   const continuity=body.continuity&&typeof body.continuity==='object'?JSON.stringify(body.continuity).slice(0,3500):'';
-  const singleScene=creative&&depth&&!!body.continuity&&typeof body.continuity==='object'&&(body.continuity as Record<string,unknown>).sceneMode==='single';
+  const singleScene=creative&&!!body.continuity&&typeof body.continuity==='object'&&(body.continuity as Record<string,unknown>).sceneMode==='single';
   const prompt=creative?focusedEditorialPrompt(script,aspect,depth,body.direction,continuity,singleScene):[
     "Você é diretor de animação editorial brasileira, profissional, com foco em clareza e retenção.",
     directionPrompt(body.direction),

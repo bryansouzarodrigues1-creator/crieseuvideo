@@ -10,6 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DiagnosticoAsaasRouteImport } from './routes/diagnostico-asaas'
+import { Route as EstudioRouteImport } from './routes/estudio'
+import { Route as LaboratorioRouteImport } from './routes/laboratorio'
 import { Route as Motor3dRouteImport } from './routes/motor-3d'
 import { Route as Motor3dCodigoRouteImport } from './routes/motor-3d_.codigo'
 import { Route as Motor3dIaRouteImport } from './routes/motor-3d_.ia'
@@ -24,6 +27,21 @@ import { Route as ApiAiTranscribeRouteImport } from './routes/api/ai/transcribe'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiagnosticoAsaasRoute = DiagnosticoAsaasRouteImport.update({
+  id: '/diagnostico-asaas',
+  path: '/diagnostico-asaas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EstudioRoute = EstudioRouteImport.update({
+  id: '/estudio',
+  path: '/estudio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LaboratorioRoute = LaboratorioRouteImport.update({
+  id: '/laboratorio',
+  path: '/laboratorio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Motor3dRoute = Motor3dRouteImport.update({
@@ -79,6 +97,9 @@ const ApiAiTranscribeRoute = ApiAiTranscribeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/diagnostico-asaas': typeof DiagnosticoAsaasRoute
+  '/estudio': typeof EstudioRoute
+  '/laboratorio': typeof LaboratorioRoute
   '/motor-3d': typeof Motor3dRoute
   '/motor-3d/codigo': typeof Motor3dCodigoRoute
   '/motor-3d/ia': typeof Motor3dIaRoute
@@ -92,6 +113,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/diagnostico-asaas': typeof DiagnosticoAsaasRoute
+  '/estudio': typeof EstudioRoute
+  '/laboratorio': typeof LaboratorioRoute
   '/motor-3d': typeof Motor3dRoute
   '/motor-3d/codigo': typeof Motor3dCodigoRoute
   '/motor-3d/ia': typeof Motor3dIaRoute
@@ -106,6 +130,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/diagnostico-asaas': typeof DiagnosticoAsaasRoute
+  '/estudio': typeof EstudioRoute
+  '/laboratorio': typeof LaboratorioRoute
   '/motor-3d': typeof Motor3dRoute
   '/motor-3d_/codigo': typeof Motor3dCodigoRoute
   '/motor-3d_/ia': typeof Motor3dIaRoute
@@ -121,6 +148,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/diagnostico-asaas'
+    | '/estudio'
+    | '/laboratorio'
     | '/motor-3d'
     | '/motor-3d/codigo'
     | '/motor-3d/ia'
@@ -134,6 +164,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/diagnostico-asaas'
+    | '/estudio'
+    | '/laboratorio'
     | '/motor-3d'
     | '/motor-3d/codigo'
     | '/motor-3d/ia'
@@ -147,6 +180,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/diagnostico-asaas'
+    | '/estudio'
+    | '/laboratorio'
     | '/motor-3d'
     | '/motor-3d_/codigo'
     | '/motor-3d_/ia'
@@ -161,6 +197,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DiagnosticoAsaasRoute: typeof DiagnosticoAsaasRoute
+  EstudioRoute: typeof EstudioRoute
+  LaboratorioRoute: typeof LaboratorioRoute
   Motor3dRoute: typeof Motor3dRoute
   Motor3dCodigoRoute: typeof Motor3dCodigoRoute
   Motor3dIaRoute: typeof Motor3dIaRoute
@@ -180,6 +219,27 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diagnostico-asaas': {
+      id: '/diagnostico-asaas'
+      path: '/diagnostico-asaas'
+      fullPath: '/diagnostico-asaas'
+      preLoaderRoute: typeof DiagnosticoAsaasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/estudio': {
+      id: '/estudio'
+      path: '/estudio'
+      fullPath: '/estudio'
+      preLoaderRoute: typeof EstudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/laboratorio': {
+      id: '/laboratorio'
+      path: '/laboratorio'
+      fullPath: '/laboratorio'
+      preLoaderRoute: typeof LaboratorioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/motor-3d': {
@@ -257,6 +317,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DiagnosticoAsaasRoute: DiagnosticoAsaasRoute,
+  EstudioRoute: EstudioRoute,
+  LaboratorioRoute: LaboratorioRoute,
   Motor3dRoute: Motor3dRoute,
   Motor3dCodigoRoute: Motor3dCodigoRoute,
   Motor3dIaRoute: Motor3dIaRoute,
