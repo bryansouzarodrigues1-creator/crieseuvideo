@@ -1,5 +1,5 @@
 # TEMPORARY LIVE PROOF; do not enable on general PRs.
-name: Motion 2D autonomous environment direction proof
+name: Motion 2D autonomous transaction proof
 on:
   pull_request:
     types: [synchronize]
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   lab:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/launch-motion-2d' && github.run_attempt == 1 && github.event.before == 'bf2c54f255f351227b48b7bea8959cbd77e1693c'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/launch-motion-2d' && github.run_attempt == 1 && github.event.before == 'baf9b0b976f3766416ef94ac7a7563ee1d8a9112'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -133,7 +133,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: motion-2d-autonomous-environments
+          name: motion-2d-autonomous-transactions
           path: tmp/editorial-live-proof/
           retention-days: 7
           if-no-files-found: warn

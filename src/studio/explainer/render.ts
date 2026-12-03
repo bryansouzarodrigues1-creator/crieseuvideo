@@ -454,7 +454,7 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
         drawCharacter(c, 0, 0, u * 0.8 * (sh.size || 1), mood, t + i, sh === firstPerson ? talk : 0, beat, false);
         break;
       }
-      case 'phone': case 'laptop': case 'pin': case 'scale': case 'chart': case 'coin': case 'clock': case 'stamp': case 'xmark': case 'check': case 'hand': case 'dog': case 'cat': case 'crowd': case 'skyline':
+      case 'phone': case 'laptop': case 'pin': case 'scale': case 'chart': case 'coin': case 'clock': case 'stamp': case 'xmark': case 'check': case 'hand': case 'dog': case 'cat': case 'crowd': case 'skyline': case 'wallet': case 'bill': case 'piggybank': case 'banknote':
         drawProp(c, sh.type, (sh.size || 1) * u, sh.color, st, t + i, local - d, sh.text,motion2d); break;
       case 'car': case 'house': case 'tree': case 'cloud': case 'building': case 'sun': case 'moon': case 'heart': case 'arrow': case 'bubble':
         drawObject(c, sh.type, (sh.size || 1) * u, sh.color, st, t + i, lw, sh.anim === 'drive' || sh.anim === 'walk', sh.text); break;
@@ -848,6 +848,103 @@ function drawProp(c: CanvasRenderingContext2D, type: string, z: number, col: str
       c.shadowColor = 'transparent';
       [0.3, 0.5, 0.45, 0.75, 1].forEach((v, k) => { const g = spring((lt - 0.2 - k * 0.12) / 0.35), bh = v * 240 * z * g; rr(c, (-190 + k * 80) * z, 130 * z - bh, 56 * z, Math.max(1, bh), 10 * z); shape(c, k === 4 ? (col || '#2ECC71') : '#9FD3F4', 4 * z, st); });
       break;
+    }
+    case 'wallet': {
+      rr(c,-150*z,-101*z,294*z,207*z,25*z);shape(c,col||'#BD835E',lw,st);
+      rr(c,-118*z,-113*z,186*z,90*z,12*z);shape(c,'#80D4AB',lw*.5,st);
+      rr(c,-150*z,-60*z,294*z,166*z,22*z);shape(c,col||'#BD835E',lw,st);
+      c.strokeStyle=st;c.lineWidth=3*z;c.setLineDash([7*z,6*z]);c.beginPath();c.moveTo(-126*z,79*z);c.lineTo(105*z,79*z);c.stroke();c.setLineDash([]);
+      rr(c,48*z,-19*z,101*z,68*z,14*z);shape(c,'#EACB9F',lw*.6,st);
+      c.beginPath();c.arc(77*z,15*z,10*z,0,Math.PI*2);shape(c,'#455365',lw*.4,st);break;
+    }
+    case 'bill': {
+      rr(c,-112*z,-164*z,224*z,328*z,13*z);shape(c,'#F3F3EB',lw,st);
+      rr(c,-86*z,-133*z,172*z,39*z,6*z);shape(c,col||'#72B4D4',lw*.4,st);
+      for(let i=0;i<5;i++){rr(c,-84*z,(-70+i*29)*z,(i%2?130:167)*z,9*z,3*z);c.fillStyle='#9EAAB2';c.fill();}
+      c.fillStyle='#243653';for(let i=0;i<19;i++)c.fillRect((-85+i*9)*z,95*z,(i%3?3:6)*z,44*z);break;
+    }
+    case 'banknote': {
+      rr(c,-159*z,-79*z,318*z,158*z,17*z);shape(c,col||'#77E4AE',lw,st);
+      rr(c,-139*z,-60*z,278*z,120*z,12*z);c.strokeStyle=st;c.lineWidth=3*z;c.stroke();
+      c.beginPath();c.ellipse(0,0,46*z,48*z,0,0,Math.PI*2);shape(c,'#F0F6DE',lw*.4,st);
+      c.font=FONT(53*z);c.textAlign='center';c.textBaseline='middle';c.fillStyle=st;c.fillText(' = motion2d?1:Math.abs(Math.cos(t * 2.5));
+      c.beginPath(); c.ellipse(0, 0, 80 * z * Math.max(0.15, sq), 80 * z, 0, 0, Math.PI * 2); shape(c, col || '#FFC23D', lw, st);
+      if(motion2d){
+        c.save();c.shadowColor='transparent';c.strokeStyle='rgba(17,28,48,.34)';c.lineWidth=3*z;c.beginPath();c.arc(0,0,66*z,0,Math.PI*2);c.stroke();
+        c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=4*z;c.lineCap='round';c.beginPath();c.arc(0,0,72*z,Math.PI*1.06,Math.PI*1.65);c.stroke();c.restore();
+      }
+      if (sq > 0.4) { c.font = FONT(80 * z * sq); c.fillStyle = motion2d?'#111C30':'#C98A00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 4 * z); }
+      break;
+    }
+    case 'clock': {
+      c.beginPath(); c.arc(0, 0, 140 * z, 0, Math.PI * 2); shape(c, col || '#FFFFFF', lw, st);
+      c.shadowColor = 'transparent';
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; c.beginPath(); c.moveTo(Math.cos(a) * 110 * z, Math.sin(a) * 110 * z); c.lineTo(Math.cos(a) * 125 * z, Math.sin(a) * 125 * z); c.strokeStyle = st; c.lineWidth = 6 * z; c.stroke(); }
+      for (const [len, sp2, wd] of [[70, 0.3, 10], [105, 3.6, 6]] as const) { const a = t * sp2 - Math.PI / 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * len * z, Math.sin(a) * len * z); c.lineCap = 'round'; c.lineWidth = wd * z; c.stroke(); }
+      break;
+    }
+    case 'stamp': {
+      const label = (text || 'OK').toUpperCase().slice(0, 14); c.font = FONT(60 * z); const tw = c.measureText(label).width + 70 * z;
+      rr(c, -tw / 2, -55 * z, tw, 110 * z, 22 * z); shape(c, col || '#FFFFFF', lw, st);
+      c.shadowColor = 'transparent'; c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, 0, 4 * z); break;
+    }
+    case 'xmark': case 'check': {
+      c.beginPath(); c.arc(0, 0, 110 * z, 0, Math.PI * 2); shape(c, type === 'xmark' ? (col || '#E63946') : (col || '#2ECC71'), lw, st);
+      c.shadowColor = 'transparent'; c.strokeStyle = '#FFFFFF'; c.lineWidth = 26 * z; c.lineCap = 'round'; c.beginPath();
+      if (type === 'xmark') { c.moveTo(-50 * z, -50 * z); c.lineTo(50 * z, 50 * z); c.moveTo(50 * z, -50 * z); c.lineTo(-50 * z, 50 * z); }
+      else { c.moveTo(-55 * z, 5 * z); c.lineTo(-15 * z, 45 * z); c.lineTo(60 * z, -45 * z); }
+      c.stroke(); break;
+    }
+    case 'hand': {
+      const tap = Math.max(0, Math.sin(lt * 4)) * 14 * z; c.translate(0, -tap);
+      rr(c, -45 * z, -40 * z, 90 * z, 110 * z, 34 * z); shape(c, SKIN, lw, st);
+      rr(c, -16 * z, -140 * z, 32 * z, 120 * z, 16 * z); shape(c, SKIN, lw, st);
+      rr(c, -60 * z, 60 * z, 120 * z, 70 * z, 14 * z); shape(c, col || '#2E3650', lw, st); break;
+    }
+    case 'dog': case 'cat': {
+      const fur = col || (type === 'dog' ? '#C68B59' : '#F4A261'), wag = Math.sin(t * (type === 'dog' ? 12 : 3)) * 0.4;
+      c.save(); c.translate(110 * z, 10 * z); c.rotate(-0.8 + wag); rr(c, -10 * z, -80 * z, 20 * z, 80 * z, 10 * z); shape(c, fur, lw, st); c.restore();
+      c.beginPath(); c.ellipse(0, 30 * z, 120 * z, 70 * z, 0, 0, Math.PI * 2); shape(c, fur, lw, st);
+      for (const s2 of [-70, -25, 25, 70]) { rr(c, (s2 - 14) * z, 70 * z, 28 * z, 50 * z, 12 * z); shape(c, fur, 5 * z, st); }
+      c.save(); c.translate(-110 * z, -60 * z); c.rotate(Math.sin(t * 1.3) * 0.08);
+      if (type === 'dog') for (const s2 of [-1, 1]) { c.beginPath(); c.ellipse(s2 * 55 * z, 0, 22 * z, 45 * z, s2 * 0.3, 0, Math.PI * 2); shape(c, '#8D5524', lw, st); }
+      else for (const s2 of [-1, 1]) { c.beginPath(); c.moveTo(s2 * 20 * z, -50 * z); c.lineTo(s2 * 60 * z, -95 * z); c.lineTo(s2 * 65 * z, -30 * z); c.closePath(); shape(c, fur, lw, st); }
+      c.beginPath(); c.arc(0, 0, 70 * z, 0, Math.PI * 2); shape(c, fur, lw, st);
+      const bl = ((t + 1.1) % 3.2) < 0.15 ? 0.15 : 1;
+      for (const s2 of [-1, 1]) { c.beginPath(); c.ellipse(s2 * 25 * z, -8 * z, 9 * z, 12 * z * bl, 0, 0, Math.PI * 2); c.fillStyle = INK; c.fill(); }
+      c.beginPath(); c.ellipse(0, 20 * z, 14 * z, 10 * z, 0, 0, Math.PI * 2); c.fillStyle = INK; c.fill(); c.restore(); break;
+    }
+    case 'crowd': {
+      const cols = ['#577590', '#E76F51', '#2A9D8F', '#8B6FD6', '#F4A261', '#4A5873'];
+      for (let k = 0; k < 7; k++) { const x = (-300 + k * 100) * z, bob = Math.sin(t * 2 + k) * 4 * z, back = k % 2 ? -30 * z : 0;
+        c.beginPath(); c.moveTo(x - 45 * z, 120 * z); c.quadraticCurveTo(x - 45 * z, 20 * z + back + bob, x, 15 * z + back + bob); c.quadraticCurveTo(x + 45 * z, 20 * z + back + bob, x + 45 * z, 120 * z); c.closePath(); shape(c, col || cols[k % cols.length], 5 * z, st);
+        c.beginPath(); c.arc(x, -25 * z + back + bob, 32 * z, 0, Math.PI * 2); shape(c, SKIN, 5 * z, st); }
+      break;
+    }
+    case 'skyline': {
+      [[-330, 260], [-230, 380], [-120, 300], [-10, 440], [110, 330], [220, 400], [320, 280]].forEach(([x, hh], k) => {
+        rr(c, (x - 50) * z, (120 - hh) * z, 100 * z, hh * z, 4 * z); shape(c, col || ['#3D405B', '#4A4E69', '#22223B'][k % 3], 5 * z, st);
+        c.shadowColor = 'transparent';
+        for (let y = 140 - hh; y < 100; y += 45) for (const dx of [-25, 10]) { c.fillStyle = rand(x * 7 + y + k) > 0.4 ? '#FFE66D' : '#2B2D42'; c.fillRect((x + dx) * z, y * z, 18 * z, 22 * z); }
+      });
+      for (let k = 0; k < 4; k++) { const x = ((t * 120 + k * 230) % 900 - 450) * z; c.fillStyle = k % 2 ? '#E63946' : '#3A86FF'; rr(c, x - 30 * z, 128 * z, 60 * z, 24 * z, 8 * z); c.fill(); c.beginPath(); c.arc(x + 30 * z, 138 * z, 6 * z, 0, Math.PI * 2); c.fillStyle = '#FFF3B0'; c.fill(); }
+      break;
+    }
+  }
+}
+,0,2*z);
+      for(const x of [-98,98]){c.beginPath();c.arc(x*z,0,13*z,0,Math.PI*2);shape(c,'#E9F5DF',lw*.4,st);}break;
+    }
+    case 'piggybank': {
+      const pink=col||'#F1A3B3';
+      for(const x of [-79,60]){rr(c,(x-24)*z,60*z,48*z,57*z,10*z);shape(c,pink,lw,st);}
+      c.strokeStyle=st;c.lineWidth=6*z;c.lineCap='round';c.beginPath();c.arc(-146*z,-10*z,20*z,0,Math.PI*1.65);c.stroke();
+      c.beginPath();c.ellipse(-14*z,0,134*z,94*z,0,0,Math.PI*2);shape(c,pink,lw,st);
+      c.beginPath();c.moveTo(53*z,-67*z);c.lineTo(45*z,-119*z);c.quadraticCurveTo(91*z,-122*z,104*z,-66*z);c.closePath();shape(c,pink,lw,st);
+      c.beginPath();c.ellipse(125*z,20*z,41*z,34*z,0,0,Math.PI*2);shape(c,'#F1C4CA',lw*.7,st);
+      for(const x of [113,137]){c.beginPath();c.arc(x*z,20*z,5*z,0,Math.PI*2);c.fillStyle=st;c.fill();}
+      c.beginPath();c.arc(73*z,-23*z,8*z,0,Math.PI*2);c.fillStyle=st;c.fill();
+      rr(c,-56*z,-81*z,82*z,10*z,4*z);c.fillStyle=st;c.fill();break;
     }
     case 'coin': {
       const sq = motion2d?1:Math.abs(Math.cos(t * 2.5));

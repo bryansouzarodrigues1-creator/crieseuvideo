@@ -89,3 +89,16 @@ it('allows the director to select distinct concrete environments and staged layo
  expect(()=>compileShort2D({...directed,scenes:[{...directed.scenes[0],environment:'imaginary'},...directed.scenes.slice(1)]},script,'9:16',{})).toThrow();
  expect(p.scenes.map(s=>s.text).join(' ')).toBe(script);
 });
+
+it('compiles concrete money assets and a director-selected transfer with a moving money object',()=>{
+ const directed={...raw,scenes:[raw.scenes[0],{...raw.scenes[1],layout:'transfer',objects:[obj('wallet'),obj('bill',.8),obj('banknote',1.6)]},...raw.scenes.slice(2)]};
+ const p=compileShort2D(directed,script,'9:16',{});
+ const [from,to,money]=p.scenes[1]!.drawing!;
+ expect([from!.type,to!.type,money!.type]).toEqual(['wallet','bill','banknote']);
+ expect(money!.motion![0]!.opacity).toBe(0);
+ expect(money!.motion!.some(k=>k.dx<0&&k.opacity===1)).toBe(true);
+ expect(money!.motion!.some(k=>k.dx>0&&k.opacity===1)).toBe(true);
+ expect(money!.motion!.at(-1)!.opacity).toBe(0);
+ expect(p.scenes.map(s=>s.text).join(' ')).toBe(script);
+ expect(()=>compileShort2D({...directed,scenes:[raw.scenes[0],{...directed.scenes[1],objects:[obj('wallet'),obj('bill',.8),obj('house',1.6)]},...raw.scenes.slice(2)]},script,'9:16',{})).toThrow();
+});

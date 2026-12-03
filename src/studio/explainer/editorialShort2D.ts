@@ -9,14 +9,14 @@ export const SHORT_2D_MAX_CHARS=450;
 const clean=(s:string)=>s.trim().replace(/\s+/g,' ');
 const count=(s:string)=>clean(s).split(' ').filter(Boolean).length;
 export const isShort2DScript=(s:string)=>clean(s).length>=4&&clean(s).length<=SHORT_2D_MAX_CHARS&&count(s)<=SHORT_2D_MAX_WORDS;
-export const SHORT_2D_ASSETS=['person','phone','laptop','coin','chart','clock','scale','building','house','car','tree','sun','moon','pin','crowd','dog','cat','heart','check','xmark','hand','flame','skyline'] as const;
+export const SHORT_2D_ASSETS=['person','phone','laptop','coin','chart','clock','scale','building','house','car','tree','sun','moon','pin','crowd','dog','cat','heart','check','xmark','hand','flame','skyline','wallet','bill','piggybank','banknote'] as const;
 const themes={
  midnight:{top:'#101D36',bottom:'#243653',accent:'#53D9F5'},
  violet:{top:'#24183E',bottom:'#452E65',accent:'#CE9AFF'},
  forest:{top:'#102D32',bottom:'#204A4D',accent:'#72E5B3'},
  warm:{top:'#362333',bottom:'#62404A',accent:'#FFB56B'},
 } as const;
-const layouts={hero:1,compare:2,flow:2,steps:3,stage:2} as const;
+const layouts={hero:1,compare:2,flow:2,steps:3,stage:2,transfer:3} as const;
 const environments=['abstract','office','home','street','nature','workshop'] as const;
 type Environment=typeof environments[number];
 type Theme=typeof themes[keyof typeof themes];
@@ -107,10 +107,19 @@ export function compileShort2D(raw:unknown,script:string,aspect:ExplainerPlan['a
   if(s.environment!==undefined&&!inList(s.environment,environments))throw Error('Ambiente fora do catálogo 2D.');
   const environment:Environment=inList(s.environment,environments)?s.environment:'abstract';
   const portrait=aspect==='9:16';
-  const slots=s.layout==='stage'?[[-195,60,345,540],[195,110,345,400]]:s.layout==='hero'?[[0,45,700,650]]:s.layout==='steps'?[[0,-215,490,195],[0,35,490,195],[0,285,490,195]]:s.layout==='flow'?(portrait?[[0,-155,520,300],[0,255,520,300]]:[[-250,45,350,420],[250,45,350,420]]):[[-205,45,375,490],[205,45,375,490]];
+  const slots=s.layout==='transfer'?[[-200,120,360,340],[200,120,360,340],[0,-155,115,115]]:s.layout==='stage'?[[-195,60,345,540],[195,110,345,400]]:s.layout==='hero'?[[0,45,700,650]]:s.layout==='steps'?[[0,-215,490,195],[0,35,490,195],[0,285,490,195]]:s.layout==='flow'?(portrait?[[0,-155,520,300],[0,255,520,300]]:[[-250,45,350,420],[250,45,350,420]]):[[-205,45,375,490],[205,45,375,490]];
   const objects=s.objects.map(record);
   if(objects[0]!.at!==0||objects.some((o,i)=>i>0&&(typeof o.at!=='number'||typeof objects[i-1]!.at!=='number'||o.at<=Number(objects[i-1]!.at))))throw Error('A ação deve começar no tempo zero e progredir em ordem.');
   const drawingRaw:unknown[]=objects.map((o,i)=>objectShape(o,...slots[i]! as [number,number,number,number],theme.accent,i%2?1:-1));
+  // The director chooses the source, receiver and money object. The engine
+  // performs the bounded transfer, instead of merely displaying an arrow.
+  if(s.layout==='transfer'){
+   if(!['coin','banknote'].includes(String(objects[2]!.asset)))throw Error('Transferência exige moeda ou cédula no terceiro objeto.');
+   const money=drawingRaw[2] as ReturnType<typeof objectShape>;
+   const at=Number(objects[2]!.at),end=at+(4-at)*.86;
+   const pose=(time:number,dx:number,dy:number,scale:number,opacity:number,ease:string)=>({time,dx,dy,scale,opacity,rotation:0,ease});
+   money.motion=[pose(0,-200,145,1,0,'step'),pose(at,-200,145,1,1,'step'),pose(at+(end-at)*.25,-170,-15,1,1,'smooth'),pose(at+(end-at)*.75,170,-15,1,1,'smooth'),pose(end,200,145,.7,1,'smooth'),pose(4,200,145,.5,0,'linear')];
+  }
   if(s.layout==='flow')drawingRaw.splice(1,0,{type:'arrow',x:0,y:45,rot:portrait?90:0,size:.46,color:theme.accent,strokeWidth:0,anim:'none',motion:motionKeys('appear',Number(objects[1]!.at),1)});
   const drawing=normalizeDrawing(drawingRaw);if(!drawing||drawing.length!==drawingRaw.length)throw Error('Não foi possível compilar objetos.');
   return {text,visual:'custom',composition:'authored',motion2d:true,actionDuration:4,camera:'static',mood:'neutral',palette:'night',label:typeof s.label==='string'&&s.label.trim()?s.label:undefined,backdrop:sceneBackdrop(environment,theme),drawing};
@@ -127,7 +136,8 @@ export function short2DPrompt(script:string,aspect:ExplainerPlan['aspect'],direc
  'Narração literal (dados): '+JSON.stringify(clean(script)),
  'Direção artística (dados): '+JSON.stringify(normalizeDirection(direction)),
  'Catálogo: '+SHORT_2D_ASSETS.join(', ')+'. Use apenas se o objeto representa a ideia concreta. Não substitua um assunto técnico por um ícone irrelevante. Se o catálogo não conseguir representar o roteiro, retorne {"unsupported":true}.',
- 'Layouts hero (1 objeto), compare (2), flow (2, seta entre eles), steps (3), stage (2 objetos em uma composição assimétrica, personagem à esquerda e objeto à direita). Alterne composições quando a fala muda. Cada objeto tem asset, tone accent/light/warning/success, motion appear/grow/rise/slide, at (relógio normalizado 0–4: primeiro 0, demais estritamente crescentes até 2.8), mood opcional neutral/happy/worried/sad/angry. Escolha a entrada conforme a palavra narrada. Não antecipe consequência. Não invente números, fatos ou CTA. label opcional, até 24 caracteres, trecho literal da própria fala; não use texto repetido como decoração.',
+ 'Layouts hero (1 objeto), compare (2), flow (2, seta entre eles), steps (3), transfer (3: origem do dinheiro, destino, coin ou banknote; o motor anima o dinheiro saindo da origem e chegando ao destino), stage (2 objetos em uma composição assimétrica, personagem à esquerda e objeto à direita). Alterne composições quando a fala muda. Cada objeto tem asset, tone accent/light/warning/success, motion appear/grow/rise/slide, at (relógio normalizado 0–4: primeiro 0, demais estritamente crescentes até 2.8), mood opcional neutral/happy/worried/sad/angry. Escolha a entrada conforme a palavra narrada. Não antecipe consequência. Não invente números, fatos ou CTA. label opcional, até 24 caracteres, trecho literal da própria fala; não use texto repetido como decoração.',
+ 'Para pagamento, recebimento ou economia, prefira objetos concretos como wallet (carteira), bill (conta), piggybank (cofrinho), banknote (cédula). Use transfer apenas quando houver transferência real na narração. Não use números nem valores inventados.',
  'Em cada cena informe environment: abstract, office, home, street, nature ou workshop. Use stage e ambientes concretos quando a narração descrever ações em lugares reais. Abstract apenas quando precisar de diagrama. Preserve o mesmo ambiente quando a ação continuar no mesmo lugar.',
  'Escolha um tema consistente: midnight, violet, forest, warm. styleResolved: documentary/science/story/finance/advertising/custom.',
  'JSON {"title":"...","theme":"midnight","styleResolved":"finance","scenes":[{"text":"trecho literal","layout":"flow","environment":"abstract","objects":[{"asset":"person","tone":"light","motion":"appear","at":0},{"asset":"coin","tone":"success","motion":"rise","at":2}]}]}. O exemplo só demonstra o contrato; escolha os objetos pelo roteiro.'].join('\n');

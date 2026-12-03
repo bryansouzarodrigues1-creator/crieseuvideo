@@ -8,7 +8,7 @@ import {normalizeShapeMotion,type ShapeMotionKey} from './shapeMotion';
  * The AI never makes pixels: it describes primitives and motions, and this code draws them,
  * so any idea in a script (fire, chair, firefighters, hose) costs only text credits.
  */
-export const SHAPE_TYPES = ['circle', 'ellipse', 'rect', 'poly', 'line', 'text', 'star', 'flame', 'person', 'actor', 'car', 'house', 'tree', 'cloud', 'building', 'sun', 'moon', 'heart', 'arrow', 'bubble', 'bust', 'phone', 'laptop', 'pin', 'scale', 'chart', 'coin', 'clock', 'stamp', 'xmark', 'check', 'hand', 'dog', 'cat', 'crowd', 'skyline'] as const;
+export const SHAPE_TYPES = ['circle', 'ellipse', 'rect', 'poly', 'line', 'text', 'star', 'flame', 'person', 'actor', 'car', 'house', 'tree', 'cloud', 'building', 'sun', 'moon', 'heart', 'arrow', 'bubble', 'bust', 'phone', 'laptop', 'pin', 'scale', 'chart', 'coin', 'clock', 'stamp', 'xmark', 'check', 'hand', 'dog', 'cat', 'crowd', 'skyline', 'wallet', 'bill', 'piggybank', 'banknote'] as const;
 export const SHAPE_ANIMS = ['none', 'pop', 'float', 'flicker', 'spin', 'shake', 'rise', 'fall', 'pulse', 'swing', 'walk', 'rock', 'drive', 'bounce', 'grow', 'zoom', 'orbit'] as const;
 export type ShapeType = (typeof SHAPE_TYPES)[number];
 export type ShapeAnim = (typeof SHAPE_ANIMS)[number];
