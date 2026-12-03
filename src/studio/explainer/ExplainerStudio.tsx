@@ -1,3 +1,4 @@
+import {isShort2DScript} from './editorialShort2D';
 import {startEditorialBatch,batchMatches,acceptEditorialBlock,batchPlan,batchContinuity,type EditorialBatch} from './editorialBatch';
 import {DEFAULT_DIRECTION,EDITORIAL_STYLES,STYLE_LABEL,normalizeDirection,type EditorialStyle} from './editorialDirection';
 import {exportEditorialVideo} from './editorialExport';
@@ -14,6 +15,8 @@ import { listProjects, saveProject, deleteProject, listGallery, addToGallery, re
 import { Button } from '@/components/ui/button';
 import { ExplainerPlan, VISUALS, MOODS, buildFallbackPlan, fitToTrack, totalDuration, sceneAt, sceneStart, sceneDuration, SCENE_LEAD, type Visual, type Mood } from './plan';
 import { LocalVoiceSettings } from '../components/LocalVoiceSettings';
+import {synthesizeAlexInBrowser,type AlexBrowserOptions} from '../components/alexBrowser';
+import {assembleEditorialNarration} from './editorialNarration';
 import { drawExplainerFrame, drawOverlay } from './render';
 import { inspectEditorialFrames,type EditorialReview } from './editorialReview';
 import { previewEditorialRepair,type RepairPreview } from './editorialRepairPreview';
@@ -60,7 +63,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
   const [recording, setRecording] = useState<number | null>(null);
   const voice = 'local';
   const voiceOn = false;
-  const [engine, setEngine] = useState<'2d' | '2.5d' | '3d'>(experimental3D?'3d':'2.5d');
+  const [engine, setEngine] = useState<'2d' | '2.5d' | '3d'>(experimental3D?'3d':'2d');
   const [engine3dMode,setEngine3dMode] = useState<'advanced'|'classic'>('advanced');
   const [ai3dProvider,setAi3dProvider] = useState<'auto'|'gemini'|'lovable'>('gemini');
   const [ai3dCooldownUntil,setAi3dCooldownUntil] = useState(0);
@@ -81,6 +84,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
   const [rated, setRated] = useState<'yes' | 'no' | 'sent' | null>(null);
   const [reason, setReason] = useState('');
   const [mode, setMode] = useState<'creative' | 'gallery'>('creative');
+  const [fast2D,setFast2D]=useState(true);
   const [projectId, setProjectId] = useState(() => `p${Date.now().toString(36)}`);
   const [projects, setProjects] = useState<SavedProject[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
@@ -275,6 +279,26 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
       return true;
     } catch (e: any) { setNote(e.message || 'Áudio inválido.'); return false; }
   };
+  // Use real scene clip lengths as in the successful autonomous render proof.
+  const generateSceneAlex=async(options:Omit<AlexBrowserOptions,'text'>)=>{
+    if(busy||partial||recording!==null||generationLock.current||engine!=='2d'||!plan.scenes.length)throw Error('Crie as cenas 2D antes de gerar a narração sincronizada.');
+    if(plan.scenes.map(s=>s.text.trim()).join(' ').replace(/\s+/g,' ')!==script.trim().replace(/\s+/g,' '))throw Error('As cenas não correspondem ao roteiro atual. Gere a direção antes da voz.');
+    generationLock.current=true;setBusy(true);setPlaying(false);
+    try{
+      unlockAudio();const ac=ctx();const clips:AudioBuffer[]=[];
+      for(let i=0;i<plan.scenes.length;i++){
+        if(options.signal.aborted)throw Error('Narração cancelada.');
+        options.onStatus?.('Narração da cena '+(i+1)+' de '+plan.scenes.length);
+        const file=await synthesizeAlexInBrowser({...options,text:plan.scenes[i]!.text,onStatus:s=>options.onStatus?.('Cena '+(i+1)+'/'+plan.scenes.length+': '+s)});
+        clips.push(await ac.decodeAudioData(await file.arrayBuffer()));
+      }
+      if(options.signal.aborted)throw Error('Narração cancelada.');
+      const timed=assembleEditorialNarration(plan,clips,ac);
+      trackRef.current=timed.track;setTrackName('Alex · sincronizado por cena');setPlan(timed.plan);seek(0);
+      try{setReview({plan:timed.plan,engine:'2d',report:inspectEditorialFrames(timed.plan)});}catch{setReview(null);}
+      setNote('Alex sincronizado com as durações reais de cada cena. Nenhuma chamada à IA de direção.');
+    }finally{generationLock.current=false;setBusy(false);}
+  };
   const removeTrack = () => { trackRef.current = null; setTrackName(''); setPlaying(false); setPlan((p) => ({ ...p, track: undefined, scenes: p.scenes.map(({ voice: _v, ...r }) => r) })); };
   const saveDrawing = (i: number) => {
     const s = plan.scenes[i]; if (!s.drawing) return;
@@ -454,10 +478,11 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
         return;
       }
       const editorial=engine!=='3d'&&mode==='creative';
-      const work=editorial?(partial&&batch?batch:startEditorialBatch(text,engine,aspect,direction)):null;
+      if(editorial&&engine==='2d'&&fast2D&&!partial&&!isShort2DScript(text))throw Error('2D rápido: reduza o roteiro para até 60 palavras e 450 caracteres, ou selecione 2D autoral. Nenhuma IA foi chamada.');
+      const work=editorial?(partial&&batch?batch:startEditorialBatch(text,engine,aspect,direction,fast2D)):null;
       if(work&&!batchMatches(work,text,engine,aspect,direction))throw Error('O roteiro ou a direção mudou. Retome o projeto original ou comece um novo.');
       const requestText=work?work.parts[work.plans.length]:text;
-      if(work)setNote(`Dirigindo bloco ${work.plans.length+1} de ${work.parts.length}… Uma chamada ao Gemini.`);
+      if(work)setNote(work.sceneMode==='short2d'?'Dirigindo o vídeo 2D inteiro em uma chamada…':`Dirigindo bloco ${work.plans.length+1} de ${work.parts.length}… Uma chamada ao Gemini.`);
       const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: requestText, aspect, engine, mode, direction, continuity:work?batchContinuity(work):undefined, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Falha ao criar.');
@@ -764,14 +789,15 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
                 <Button key={m} size="sm" variant={mode === m ? 'default' : 'secondary'} disabled={busy||partial} onClick={() => setMode(m)} aria-pressed={mode === m}>{l}</Button>
               ))}
             </div>
-            <p className="explainer-sub">{mode === 'creative' ? `A IA cria desenhos e cenários próprios para cada cena, sem usar sua galeria.` : `A IA reaproveita seus ${gallery.length} desenhos e os visuais prontos no renderizador clássico.`}</p>
+            {engine==='2d'&&mode==='creative'&&<div className="explainer-row" role="group" aria-label="Modo Motion 2D"><Button size="sm" variant={fast2D?'default':'secondary'} disabled={busy||partial} onClick={()=>setFast2D(true)} aria-pressed={fast2D}>2D rápido</Button><Button size="sm" variant={!fast2D?'default':'secondary'} disabled={busy||partial} onClick={()=>setFast2D(false)} aria-pressed={!fast2D}>2D autoral</Button></div>}
+            <p className="explainer-sub">{engine==='2d'&&mode==='creative'&&fast2D?(isShort2DScript(script)||!script.trim()?'Uma chamada para até 60 palavras e 450 caracteres. A IA escolhe cenas e ações; o motor usa objetos ilustrados reutilizáveis.':'Roteiro acima do limite rápido. Reduza para 60 palavras e 450 caracteres ou use o modo autoral em blocos.'):mode === 'creative' ? 'A IA cria desenhos e cenários próprios para cada cena, sem usar sua galeria.' : `A IA reaproveita seus ${gallery.length} desenhos e os visuais prontos no renderizador clássico.`}</p>
           </>)}
           <div className="explainer-row">
             {(['9:16', '16:9'] as const).map((a) => (
               <Button key={a} variant={aspect === a ? 'default' : 'secondary'} size="sm" disabled={busy||partial} onClick={() => { setAspect(a); setPlan((p) => ({ ...p, aspect: a })); }}>{a === '9:16' ? 'Vertical 9:16' : 'Horizontal 16:9'}</Button>
             ))}
           </div>
-          <LocalVoiceSettings text={script} disabled={busy||recording!==null} onAudio={engine==='3d'&&engine3dMode==='advanced'?undefined:useOwnAudio}/>
+          <LocalVoiceSettings text={script} disabled={busy||recording!==null||partial} onAudio={engine==='3d'&&engine3dMode==='advanced'?undefined:useOwnAudio} onSceneAudio={engine==='2d'&&plan.scenes.length&&!partial?generateSceneAlex:undefined}/>
           {engine==='3d'&&engine3dMode==='advanced'&&
             <p className="explainer-sub">Depois de gerar a cena, importe seu áudio no player 3D para incluí-lo no MP4.</p>}
           {partial&&batch&&<div className="explainer-note" role="status">Blocos concluídos: {batch.plans.length}/{batch.parts.length}. A próxima parte mantém a direção artística. A narração integral será ajustada quando todos os blocos estiverem prontos.<Button variant="outline" size="sm" disabled={busy} onClick={()=>{if(window.confirm('Descartar as cenas desta geração incompleta?')){setBatch(null);setPlan({title:'Novo projeto',aspect,engine,scenes:[]});setPlaying(false);seek(0);}}}>Recomeçar</Button></div>}

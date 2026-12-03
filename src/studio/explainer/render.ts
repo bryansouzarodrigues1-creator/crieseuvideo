@@ -369,7 +369,7 @@ function city(c: CanvasRenderingContext2D, w: number, h: number, u: number, loca
   c.restore();
 }
 
-function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t: number, shapes: Shape[], talk: number, beat: number, authored=false, groups:readonly EditorialGroup[]=[] ) {
+function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t: number, shapes: Shape[], talk: number, beat: number, authored=false, groups:readonly EditorialGroup[]=[],motion2d=false ) {
   const shadowed=new Set<string>();
   const firstPerson = shapes.find((x) => x.type === 'person' || x.type === 'bust');
   shapes.forEach((sh, i) => {
@@ -454,8 +454,8 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
         drawCharacter(c, 0, 0, u * 0.8 * (sh.size || 1), mood, t + i, sh === firstPerson ? talk : 0, beat, false);
         break;
       }
-      case 'phone': case 'laptop': case 'pin': case 'scale': case 'chart': case 'coin': case 'clock': case 'stamp': case 'xmark': case 'check': case 'hand': case 'dog': case 'cat': case 'crowd': case 'skyline':
-        drawProp(c, sh.type, (sh.size || 1) * u, sh.color, st, t + i, local - d, sh.text); break;
+      case 'phone': case 'laptop': case 'pin': case 'scale': case 'chart': case 'coin': case 'clock': case 'stamp': case 'xmark': case 'check': case 'hand': case 'dog': case 'cat': case 'crowd': case 'skyline': case 'wallet': case 'bill': case 'piggybank': case 'banknote':
+        drawProp(c, sh.type, (sh.size || 1) * u, sh.color, st, t + i, local - d, sh.text,motion2d); break;
       case 'car': case 'house': case 'tree': case 'cloud': case 'building': case 'sun': case 'moon': case 'heart': case 'arrow': case 'bubble':
         drawObject(c, sh.type, (sh.size || 1) * u, sh.color, st, t + i, lw, sh.anim === 'drive' || sh.anim === 'walk', sh.text); break;
       case 'actor': {
@@ -464,7 +464,7 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
       }
       case 'person': {
         const mood = (MOODS as readonly string[]).includes(sh.mood || '') ? (sh.mood as Mood) : 'neutral';
-        drawCharacter(c, 0, 0, u * 0.55 * (sh.size || 1), mood, t + i, sh === firstPerson ? talk : 0, beat);
+        drawCharacter(c, 0, 0, u * 0.55 * (sh.size || 1), mood, t + i, !motion2d&&sh === firstPerson ? talk : 0, beat);
         break;
       }
     }
@@ -571,7 +571,7 @@ function heroExtent(scene: ExplainerScene, u: number): Rect {
 }
 
 function drawHero(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, t: number, u: number, talk: number, beat: number, depth=false, duration=5) {
-  if(depth&&scene.visual==='custom'&&scene.composition==='authored'){
+  if(scene.visual==='custom'&&scene.composition==='authored'&&scene.actionDuration===4){
     const clock=sceneActionTime(scene,local,duration);
     local=clock.local;duration=clock.duration;
   }
@@ -597,7 +597,7 @@ function drawHero(c: CanvasRenderingContext2D, scene: ExplainerScene, local: num
       if(!depth){
         const pose=editorialCameraPose(shot,'middle',local,duration,false);
         c.save();c.translate(pose.x*u,pose.y*u);c.scale(pose.scale,pose.scale);
-        customDrawing(c,u,local,t,shapes,talk,beat,scene.composition==='authored',scene.groups);c.restore();break;
+        customDrawing(c,u,local,t,shapes,talk,beat,scene.composition==='authored',scene.groups,scene.motion2d===true);c.restore();break;
       }
       for(const layer of ['back','middle','front'] as const){
         const pose=editorialCameraPose(shot,layer,local,duration,true);
@@ -633,13 +633,46 @@ export function drawBoardArt(c: CanvasRenderingContext2D, scene: ExplainerScene,
   c.restore();
 }
 
+/** Semantic 2D presentation: visual atmosphere, not extra narrative objects.
+ * Uses the actual directed composition, without changing the storyboard or action.
+ * Identical in full/background review passes and on every exported frame. */
+function drawMotion2DBackdrop(c:CanvasRenderingContext2D,scene:ExplainerScene,w:number,h:number){
+ const art=scene.backdrop;
+ if(!art)return;
+ drawEditorialBackdrop(c,art,w,h);
+ const objects=scene.drawing??[];
+ const horizontal=objects.length===2&&Math.abs(objects[0]!.x-objects[1]!.x)>100;
+ const u=Math.min(w,h);
+ const candidate=objects.find(s=>s.type==='arrow')?.color??objects[0]?.color??'#53D9F5';
+ const accent=/^#[0-9a-f]{6}$/i.test(candidate)?candidate:'#53D9F5';
+ c.save();
+ try{
+  const x=horizontal?w*.24:w*.50,y=h*.37;
+  const glow=c.createRadialGradient(x,y,0,x,y,u*.83);
+  glow.addColorStop(0,accent+'35');glow.addColorStop(1,accent+'00');
+  if(/^#[0-9a-f]{6}$/i.test(accent)){c.fillStyle=glow;c.fillRect(0,0,w,h);}
+  const step=u*.075;
+  c.fillStyle='rgba(255,255,255,.065)';
+  for(let gy=h*.10;gy<h*.69;gy+=step)for(let gx=w*.075;gx<w*.95;gx+=step){
+    c.beginPath();c.arc(gx,gy,Math.max(1,u*.0022),0,Math.PI*2);c.fill();
+  }
+  // Contrasting bands for the safe caption area without additional text.
+  const fade=c.createLinearGradient(0,h*.60,0,h*.93);
+  fade.addColorStop(0,'rgba(8,14,27,0)');fade.addColorStop(1,'rgba(8,14,27,.58)');
+  c.fillStyle=fade;c.fillRect(0,h*.60,w,h*.40);
+  c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=Math.max(1,u*.002);
+  c.beginPath();c.moveTo(w*.08,h*.085);c.lineTo(w*.92,h*.085);c.stroke();
+ }finally{c.restore();}
+}
+
 function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, index: number, duration: number, w: number, h: number, u: number, t: number, depth=false,pass:EditorialRenderPass='full') {
-  if(scene.backdrop)drawEditorialBackdrop(c,scene.backdrop,w,h);
+  if(!depth&&scene.motion2d===true&&scene.backdrop)drawMotion2DBackdrop(c,scene,w,h);
+  else if(scene.backdrop)drawEditorialBackdrop(c,scene.backdrop,w,h);
   else if (scene.visual === 'city_night') city(c, w, h, u, local); else if (!scene.setting || !drawSetting(c, scene.setting, w, h, t)) sunburst(c, w, h, PAL[scene.palette] || PAL.orange, t);
   if(pass==='background')return;
   const wd = wordAt(scene, local);
   const talk = wd?.speaking ? 0.35 + 0.65 * Math.abs(Math.sin(wd.since * 17 + wd.index)) * (1 - 0.4 * clamp(wd.since / 0.5)) : 0;
-  const portrait = h > w, k = portrait ? 1.15 : 0.9;
+  const portrait = h > w, k = !depth&&scene.motion2d===true?Infinity:portrait ? 1.15 : 0.9;
   const outerLabel = !!scene.label && !LABEL_IN_PROP.has(scene.visual);
   const z = frameZones(w, h, outerLabel);
   if(depth&&scene.visual==='custom'&&scene.composition==='authored'&&scene.stage==='immersive'){
@@ -764,7 +797,7 @@ function drawObject(c: CanvasRenderingContext2D, type: string, z: number, col: s
 
 
 /** Polished sticker-style props the AI can freely combine (all drawn in code, no images). */
-function drawProp(c: CanvasRenderingContext2D, type: string, z: number, col: string | undefined, st: string, t: number, lt: number, text?: string) {
+function drawProp(c: CanvasRenderingContext2D, type: string, z: number, col: string | undefined, st: string, t: number, lt: number, text?: string,motion2d=false) {
   const lw = 7 * z, sp = (d: number) => spring((lt - d) / 0.35);
   switch (type) {
     case 'phone': {
@@ -816,10 +849,46 @@ function drawProp(c: CanvasRenderingContext2D, type: string, z: number, col: str
       [0.3, 0.5, 0.45, 0.75, 1].forEach((v, k) => { const g = spring((lt - 0.2 - k * 0.12) / 0.35), bh = v * 240 * z * g; rr(c, (-190 + k * 80) * z, 130 * z - bh, 56 * z, Math.max(1, bh), 10 * z); shape(c, k === 4 ? (col || '#2ECC71') : '#9FD3F4', 4 * z, st); });
       break;
     }
+    case 'wallet': {
+      rr(c,-150*z,-101*z,294*z,207*z,25*z);shape(c,col||'#BD835E',lw,st);
+      rr(c,-118*z,-113*z,186*z,90*z,12*z);shape(c,'#80D4AB',lw*.5,st);
+      rr(c,-150*z,-60*z,294*z,166*z,22*z);shape(c,col||'#BD835E',lw,st);
+      c.strokeStyle=st;c.lineWidth=3*z;c.setLineDash([7*z,6*z]);c.beginPath();c.moveTo(-126*z,79*z);c.lineTo(105*z,79*z);c.stroke();c.setLineDash([]);
+      rr(c,48*z,-19*z,101*z,68*z,14*z);shape(c,'#EACB9F',lw*.6,st);
+      c.beginPath();c.arc(77*z,15*z,10*z,0,Math.PI*2);shape(c,'#455365',lw*.4,st);break;
+    }
+    case 'bill': {
+      rr(c,-112*z,-164*z,224*z,328*z,13*z);shape(c,'#F3F3EB',lw,st);
+      rr(c,-86*z,-133*z,172*z,39*z,6*z);shape(c,col||'#72B4D4',lw*.4,st);
+      for(let i=0;i<5;i++){rr(c,-84*z,(-70+i*29)*z,(i%2?130:167)*z,9*z,3*z);c.fillStyle='#9EAAB2';c.fill();}
+      c.fillStyle='#243653';for(let i=0;i<19;i++)c.fillRect((-85+i*9)*z,95*z,(i%3?3:6)*z,44*z);break;
+    }
+    case 'banknote': {
+      rr(c,-159*z,-79*z,318*z,158*z,17*z);shape(c,col||'#77E4AE',lw,st);
+      rr(c,-139*z,-60*z,278*z,120*z,12*z);c.strokeStyle=st;c.lineWidth=3*z;c.stroke();
+      c.beginPath();c.ellipse(0,0,46*z,48*z,0,0,Math.PI*2);shape(c,'#F0F6DE',lw*.4,st);
+      c.font=FONT(53*z);c.textAlign='center';c.textBaseline='middle';c.fillStyle=st;c.fillText('$',0,2*z);
+      for(const x of [-98,98]){c.beginPath();c.arc(x*z,0,13*z,0,Math.PI*2);shape(c,'#E9F5DF',lw*.4,st);}break;
+    }
+    case 'piggybank': {
+      const pink=col||'#F1A3B3';
+      for(const x of [-79,60]){rr(c,(x-24)*z,60*z,48*z,57*z,10*z);shape(c,pink,lw,st);}
+      c.strokeStyle=st;c.lineWidth=6*z;c.lineCap='round';c.beginPath();c.arc(-146*z,-10*z,20*z,0,Math.PI*1.65);c.stroke();
+      c.beginPath();c.ellipse(-14*z,0,134*z,94*z,0,0,Math.PI*2);shape(c,pink,lw,st);
+      c.beginPath();c.moveTo(53*z,-67*z);c.lineTo(45*z,-119*z);c.quadraticCurveTo(91*z,-122*z,104*z,-66*z);c.closePath();shape(c,pink,lw,st);
+      c.beginPath();c.ellipse(125*z,20*z,41*z,34*z,0,0,Math.PI*2);shape(c,'#F1C4CA',lw*.7,st);
+      for(const x of [113,137]){c.beginPath();c.arc(x*z,20*z,5*z,0,Math.PI*2);c.fillStyle=st;c.fill();}
+      c.beginPath();c.arc(73*z,-23*z,8*z,0,Math.PI*2);c.fillStyle=st;c.fill();
+      rr(c,-56*z,-81*z,82*z,10*z,4*z);c.fillStyle=st;c.fill();break;
+    }
     case 'coin': {
-      const sq = Math.abs(Math.cos(t * 2.5));
+      const sq = motion2d?1:Math.abs(Math.cos(t * 2.5));
       c.beginPath(); c.ellipse(0, 0, 80 * z * Math.max(0.15, sq), 80 * z, 0, 0, Math.PI * 2); shape(c, col || '#FFC23D', lw, st);
-      if (sq > 0.4) { c.font = FONT(80 * z * sq); c.fillStyle = '#C98A00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 4 * z); }
+      if(motion2d){
+        c.save();c.shadowColor='transparent';c.strokeStyle='rgba(17,28,48,.34)';c.lineWidth=3*z;c.beginPath();c.arc(0,0,66*z,0,Math.PI*2);c.stroke();
+        c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=4*z;c.lineCap='round';c.beginPath();c.arc(0,0,72*z,Math.PI*1.06,Math.PI*1.65);c.stroke();c.restore();
+      }
+      if (sq > 0.4) { c.font = FONT(80 * z * sq); c.fillStyle = motion2d?'#111C30':'#C98A00'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 4 * z); }
       break;
     }
     case 'clock': {

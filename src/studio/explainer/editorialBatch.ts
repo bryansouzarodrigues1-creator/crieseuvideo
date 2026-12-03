@@ -1,4 +1,5 @@
 import type {ExplainerPlan} from './plan';
+import {isShort2DScript} from './editorialShort2D';
 import {actorContinuity} from './editorialActor';
 import {normalizeDirection,type EditorialDirection} from './editorialDirection';
 
@@ -28,8 +29,9 @@ export function splitEditorialScript(script:string,singleScene=false):string[]{
  if(parts.some(p=>p.length<4))throw Error('Bloco curto demais. Ajuste o roteiro.');
  return parts;
 }
-export type EditorialBatch={script:string;parts:string[];engine:'2d'|'2.5d';aspect:'9:16'|'16:9';direction:EditorialDirection;plans:ExplainerPlan[];sceneMode?:'single'};
-export function startEditorialBatch(script:string,engine:EditorialBatch['engine'],aspect:EditorialBatch['aspect'],direction:unknown):EditorialBatch{
+export type EditorialBatch={script:string;parts:string[];engine:'2d'|'2.5d';aspect:'9:16'|'16:9';direction:EditorialDirection;plans:ExplainerPlan[];sceneMode?:'single'|'short2d'};
+export function startEditorialBatch(script:string,engine:EditorialBatch['engine'],aspect:EditorialBatch['aspect'],direction:unknown,short2d=false):EditorialBatch{
+ if(engine==='2d'&&short2d&&isShort2DScript(script))return {script:normalized(script),parts:[normalized(script)],engine,aspect,direction:normalizeDirection(direction),plans:[],sceneMode:'short2d'};
  return {script:normalized(script),parts:splitEditorialScript(script,engine==='2.5d'),engine,aspect,direction:normalizeDirection(direction),plans:[],...(engine==='2.5d'?{sceneMode:'single' as const}:{})};
 }
 export function batchMatches(batch:EditorialBatch,script:string,engine:string,aspect:string,direction:unknown){

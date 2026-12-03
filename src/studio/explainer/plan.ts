@@ -22,6 +22,8 @@ export interface ExplainerScene {
   camera?: EditorialShot;
   framing?: EditorialFraming;
   composition?: 'authored';
+  /** Semantic Motion 2D layout: fill the safe hero area; no legacy prop spin. */
+  motion2d?: true;
   /** Opt-in full-frame world; old scenes retain the safe hero composition. */
   stage?: 'immersive';
   /** Authored motion clock, stretched to the actual scene duration. */
@@ -164,6 +166,7 @@ export function normalizePlan(raw: any, script: string, aspect: '9:16' | '16:9')
       camera: normalizeEditorialShot(s.camera),
       framing: normalizeEditorialFraming(s.framing),
       composition: s.composition==='authored'?'authored':undefined,
+      motion2d: raw?.engine==='2d'&&visual==='custom'&&s.composition==='authored'&&s.motion2d===true?true:undefined,
       stage: visual==='custom'&&s.composition==='authored'&&s.stage==='immersive'?'immersive':undefined,
       actionDuration: visual==='custom'&&s.composition==='authored'&&s.actionDuration===4?4:undefined,
       groups: s.composition==='authored'?validGroups:undefined,

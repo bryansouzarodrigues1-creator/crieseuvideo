@@ -1,0 +1,18 @@
+import {mkdir,writeFile} from 'node:fs/promises';
+import {directEditorialPlan} from '../src/studio/server/editorialDirector';
+import {askGeminiForEditorial,editorialGeminiModel} from '../src/studio/server/ai';
+import {startEditorialBatch,batchContinuity,acceptEditorialBlock,batchPlan} from '../src/studio/explainer/editorialBatch';
+const out='tmp/editorial-live-proof';await mkdir(out,{recursive:true});
+const script='Uma pessoa recebe o salário na carteira. Em casa, usa o dinheiro da carteira para pagar uma conta. Depois, coloca parte do dinheiro restante no cofrinho. Assim, começa a construir sua reserva financeira.';
+const direction={style:'finance',brief:'Motion 2D editorial colorido. Mostre os objetos e transferências reais de dinheiro; use a nova composição transfer quando houver movimentação de dinheiro.'};
+if(process.env.EDITORIAL_LIVE_APPROVAL!=='ONE_FREE_TIER_GEMINI_CALL'||!process.env.GEMINI_API_KEY)throw Error('Explicit live proof approval/key required.');
+const b=startEditorialBatch(script,'2d','9:16',direction,true);
+if(b.parts.length!==1||b.sceneMode!=='short2d')throw Error('Expected one-call 2D.');
+let calls=0;const started=Date.now();
+const res=await directEditorialPlan({mode:'creative',direction,continuity:batchContinuity(b)},script,'9:16',false,async (prompt,profile)=>{if(++calls!==1||profile!=='short2d')throw Error('Wrong profile or second call blocked');return askGeminiForEditorial(prompt,profile);});
+const data=await res.json();
+await writeFile(out+'/provider.json',JSON.stringify({calls,status:res.status,code:data.code??null,model:editorialGeminiModel(),thinkingLevel:'high',usage:data.usage??null,durationMs:Date.now()-started},null,2));
+if(!res.ok||data.source!=='gemini'||calls!==1)throw Error('Live 2D failed; no substitute.');
+const plan=batchPlan(acceptEditorialBlock(b,data.plan));
+if(plan.engine!=='2d'||plan.scenes.length<3||plan.scenes.length>5)throw Error('Expected complete 2D plan.');
+await writeFile(out+'/plan.json',JSON.stringify({script,plan,source:'gemini'},null,2));

@@ -8,6 +8,8 @@ import { ATTACHMENT_GUIDE } from "@/studio/explainer/editorialGroups";
 import { createFileRoute } from "@tanstack/react-router";
 import { askGeminiForEditorialReview, parseJson } from "@/studio/server/ai";
 import { normalizePlan } from "@/studio/explainer/plan";
+import {isShort2DScript} from "@/studio/explainer/editorialShort2D";
+import {editorialBetaEligible,runEditorialBeta} from "@/studio/server/editorialBetaQuota";
 
 const active = new Set<string>();
 const nextAllowed = new Map<string, number>();
@@ -29,7 +31,12 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
         const script = typeof body?.script === "string" ? body.script.trim() : "";
         if(script.length < 4 || script.length > 1500)
           return Response.json({error:"Use de 4 a 1500 caracteres por sequência editorial."},{status:400});
+        // Closed beta: no public generation, no paid fallback, no long multi-call modes.
         const userId=data.user.id, now=Date.now();
+        if(!editorialBetaEligible(userId,process.env.ENABLE_EDITORIAL_BETA,process.env.EDITORIAL_BETA_USER_IDS))
+          return Response.json({error:"Geração 2D em homologação privada. Seu roteiro foi preservado."},{status:403});
+        if(reviewing||body?.engine!=="2d"||body?.mode!=="creative"||body?.continuity?.sceneMode!=="short2d"||!isShort2DScript(script))
+          return Response.json({error:"Nesta homologação, use exclusivamente 2D rápido (até 60 palavras e 450 caracteres). Nenhuma IA foi chamada."},{status:400});
         if(active.has(userId) || (nextAllowed.get(userId)??0)>now)
           return Response.json({error:"Uma direção já está em andamento ou em intervalo de segurança."},{status:429});
         for(const [id, until] of nextAllowed) if(until<=now&&!active.has(id)) nextAllowed.delete(id);
@@ -71,7 +78,20 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
             try{applySceneEdits(scene,raw.edits);}catch{return Response.json({error:'Gemini propôs alteração fora das regras do motor.'},{status:502});}
             return Response.json({summary:raw.summary.slice(0,600),edits:raw.edits,provider:'gemini'});
           }
-          return await directEditorialPlan(body,script,aspect,depth);
+          return await runEditorialBeta({
+            async claim(id,token,kind){
+              const {error}=await supabaseAdmin.from('studio_ai_state').insert({id,kind,message:token,status_code:202});
+              return !error?'claimed':error.code==='23505'?'exists':'unavailable';
+            },
+            async release(id,token){
+              const {error}=await supabaseAdmin.from('studio_ai_state').delete().eq('id',id).eq('kind','editorial_beta_reserved').eq('message',token);
+              if(error)throw Error('Could not release reservation');
+            },
+            async finish(id,token){
+              const {error}=await supabaseAdmin.from('studio_ai_state').update({kind:'editorial_beta_used',status_code:200,updated_at:new Date().toISOString()}).eq('id',id).eq('kind','editorial_beta_reserved').eq('message',token);
+              if(error)throw Error('Could not finalize reservation');
+            },
+          },userId,new Date(now),()=>directEditorialPlan(body,script,aspect,depth));
         } finally {active.delete(userId);}
       }
     }

@@ -25,6 +25,10 @@ export function shapeBox(s: Shape): Box {
     case 'pin': return at(80, 115, 70);
     case 'scale': return at(320, 170, 160);
     case 'chart': return at(240, 190, 170);
+    case 'wallet': return at(158, 116, 108);
+    case 'bill': return at(118, 170, 170);
+    case 'piggybank': return at(172, 125, 122);
+    case 'banknote': return at(165, 90, 90);
     case 'clock': return at(145, 145, 145);
     case 'xmark': case 'check': return at(115, 115, 115);
     case 'stamp': { const hw = Math.max(80, (s.text?.length ?? 2) * 22 + 40); return at(hw, 60, 60); }

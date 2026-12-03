@@ -4,13 +4,20 @@ import {chromium} from 'playwright';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const live=process.env.EDITORIAL_LIVE_PROOF==='1';
-const out=live?'tmp/editorial-live-proof':'tmp/editorial-launch-proof';
+const short2d=process.env.EDITORIAL_SHORT_2D_PROOF==='1';
+const fixture2d=process.env.EDITORIAL_SHORT_2D_FIXTURE==='1';
+const supplied2d=short2d||fixture2d;
+const replay=process.env.EDITORIAL_EXACT_REPLAY==='1';
+const out=fixture2d?'tmp/editorial-short-2d-offline':live?'tmp/editorial-live-proof':'tmp/editorial-launch-proof';
 await mkdir(out,{recursive:true});
 const defaultScript="Imagine entrar em um quarto abafado, ligar o ar-condicionado e sentir o ambiente mudar. O aparelho puxa o ar quente do quarto e faz esse ar passar por uma serpentina fria. O fluido refrigerante absorve parte desse calor e circula por tubos até a unidade externa. O compressor ajuda a transportar o calor, que é liberado do lado de fora. Dentro do quarto, o ventilador devolve o ar resfriado e o ciclo continua. Por isso, o aparelho não cria frio do nada. Ele retira calor de um lugar e leva para outro.";
 
-const supplied=live?JSON.parse(await readFile(out+'/plan.json','utf8')):null;
-if(live&&(!supplied?.plan?.scenes?.length||supplied.script!=='Uma geleira desce lentamente pelo vale.'||supplied.plan.engine!=='2.5d'||supplied.plan.styleResolved!=='documentary'))throw Error('Accepted Gemini plan required; no manual fallback.');
-const script=live?supplied.script:defaultScript;
+const supplied=live||fixture2d?JSON.parse(await readFile(out+'/plan.json','utf8')):null;
+if(live&&(!supplied?.plan?.scenes?.length||(short2d?(supplied.source!=='gemini'||supplied.plan.engine!=='2d'||supplied.plan.scenes.length<2||supplied.plan.scenes.length>5):(supplied.script!=='Uma geleira desce lentamente pelo vale.'||supplied.plan.engine!=='2.5d'||supplied.plan.styleResolved!=='documentary'))))throw Error('Accepted Gemini plan required; no manual fallback.');
+if(fixture2d&&(live||supplied?.source!=='engineering_fixture'||supplied?.plan?.engine!=='2d'))throw Error('Offline fixture must not be labeled Gemini.');
+const script=supplied?supplied.script:defaultScript;
+const replayAudio=replay?{wav:(await readFile(out+'/original-alex.wav')).toString('base64'),seconds:JSON.parse(await readFile(out+'/original-report.json','utf8')).sceneSeconds}:null;
+if(replay&&(!live||!short2d||!replayAudio?.seconds?.length))throw Error('Exact Gemini replay input required.');
 const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  const page=await browser.newPage({viewport:{width:412,height:915}});
@@ -19,7 +26,7 @@ try{
  // Isolate the real studio modules from unrelated login/analytics initialization.
  await page.route('http://127.0.0.1:4198/__editorial-proof',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8><title>Editorial proof</title>'}));
  await page.goto('http://127.0.0.1:4198/__editorial-proof',{waitUntil:'domcontentloaded'});
- const result=await page.evaluate(async({script,supplied})=>{
+ const result=await page.evaluate(async({script,supplied,short2d,replayAudio})=>{
   const {normalizePlan,fitToTrack,totalDuration}=await import('/src/studio/explainer/plan.ts');
   const {exportEditorialVideo}=await import('/src/studio/explainer/editorialExport.ts');
   const {inspectEditorialFrames}=await import('/src/studio/explainer/editorialReview.ts');
@@ -27,7 +34,7 @@ try{
   await document.fonts.ready;
   const ac=new AudioContext();
   const {synthesizeAlexInBrowser}=await import('/src/studio/components/alexBrowser.ts');
-  const {assembleEditorialNarration}=await import('/src/studio/explainer/editorialNarration.ts');
+  const {assembleEditorialNarration,fitToSceneAudio}=await import('/src/studio/explainer/editorialNarration.ts');
   const part=(type,x,y,p)=>({type,x,y,anim:'none',depth:'middle',strokeWidth:0,...p});
   const rect=(x,y,w,h,color,p={})=>part('rect',x,y,{w,h,color,...p});
   const circle=(x,y,r,color,p={})=>part('circle',x,y,{r,color,...p});
@@ -61,15 +68,15 @@ try{
   ];
   // Fan blades rotate together, never animate each part independently.
   scenes[3].groups=[{id:'fan',x:-100,y:30,motion:[{time:0,rotation:0},{time:4,rotation:360,ease:'linear'}]}];
-  const untimed={...(supplied?supplied.plan:normalizePlan({title:'Como o ar-condicionado funciona',scenes},script,'9:16')),engine:'2.5d'};
+  const untimed={...(supplied?supplied.plan:normalizePlan({title:'Como o ar-condicionado funciona',scenes},script,'9:16')),engine:short2d?'2d':'2.5d'};
   if(untimed.scenes.map(s=>s.text).join(' ')!==script)throw Error('Narration does not match storyboard.');
   const clips=[];
-  for(const scene of untimed.scenes){
+  if(!replayAudio)for(const scene of untimed.scenes){
     const file=await synthesizeAlexInBrowser({text:scene.text,speed:1,signal:AbortSignal.timeout(300000)});
     clips.push(await ac.decodeAudioData(await file.arrayBuffer()));
   }
-  const {plan,track}=assembleEditorialNarration(untimed,clips,ac);
-  const sceneSeconds=clips.map(c=>c.duration);
+  const sceneSeconds=replayAudio?replayAudio.seconds:clips.map(c=>c.duration);
+  const {plan,track}=replayAudio?{plan:fitToSceneAudio(untimed,sceneSeconds),track:await ac.decodeAudioData(Uint8Array.from(atob(replayAudio.wav),c=>c.charCodeAt(0)).buffer)}:assembleEditorialNarration(untimed,clips,ac);
   // Save a standard PCM WAV of the actual concatenated track for inspection.
   const wav=new Uint8Array(44+track.length*2*track.numberOfChannels),dv=new DataView(wav.buffer);
   const ascii=(at,text)=>{for(let i=0;i<text.length;i++)wav[at+i]=text.charCodeAt(i);};
@@ -85,7 +92,7 @@ try{
   let binary='';const b=new Uint8Array(await video.blob.arrayBuffer());for(let i=0;i<b.length;i+=8192)binary+=String.fromCharCode(...b.subarray(i,i+8192));
   let voiceBinary='';for(let i=0;i<wav.length;i+=8192)voiceBinary+=String.fromCharCode(...wav.subarray(i,i+8192));
   return {wav:btoa(voiceBinary),video:btoa(binary),extension:video.filenameExtension,frames:video.frames,fps:video.fps,voiceSeconds:track.duration,timelineSeconds:totalDuration(plan),sceneSeconds,review,stills};
- },{script,supplied});
+ },{script,supplied,short2d:supplied2d,replayAudio});
  assert.equal(providerRequests,0);
  const externalSpeech=external;
  await writeFile(out+'/network.json',JSON.stringify({blockedExternal:external,blockedNonFont:externalSpeech},null,2));
@@ -94,9 +101,9 @@ try{
  assert.ok(Math.abs(result.voiceSeconds-result.timelineSeconds)<.001);
  assert.equal(result.frames,Math.round((result.timelineSeconds+.35)*30));
  assert.ok(Math.abs(result.sceneSeconds.reduce((a,b)=>a+b,0)-result.voiceSeconds)<.001);
- if(!live){assert.equal(result.sceneSeconds.length,6);assert.ok(result.voiceSeconds>=25&&result.voiceSeconds<=50,'Expected a roughly 30-second six-scene video.');}
+ if(!live&&!fixture2d){assert.equal(result.sceneSeconds.length,6);assert.ok(result.voiceSeconds>=25&&result.voiceSeconds<=50,'Expected a roughly 30-second six-scene video.');}
  assert.ok(Buffer.from(result.video,'base64').length>10000);
- await writeFile(out+'/'+(live?'documentario-geleira':'ar-condicionado')+'.'+result.extension,Buffer.from(result.video,'base64'));
+ await writeFile(out+'/'+(fixture2d?'motion-2d-fixture':live?'documentario-geleira':'ar-condicionado')+'.'+result.extension,Buffer.from(result.video,'base64'));
  for(const [i,still] of result.stills.entries())await writeFile(out+'/scene-'+(i+1)+'.jpg',Buffer.from(still,'base64'));
- await writeFile(out+'/report.json',JSON.stringify({script,source:live?'accepted Gemini plan, real local Alex audio, production renderer and exporter':'manual authored storyboard, real local Alex audio, production renderer and exporter',direction:supplied?.plan?.direction??null,styleResolved:supplied?.plan?.styleResolved??null,styleSummary:supplied?.plan?.styleSummary??null,voiceSeconds:result.voiceSeconds,timelineSeconds:result.timelineSeconds,sceneSeconds:result.sceneSeconds,frames:result.frames,fps:result.fps,extension:result.extension,review:result.review,providerRequests,limitations:live?'desktop Chromium; approximate word timings; visual quality requires review':'desktop Chromium; exact clip boundaries, approximate word timings; manual storyboard, not Gemini output'},null,2));
+ await writeFile(out+'/report.json',JSON.stringify({script,source:replay?'exact accepted Gemini plan and recorded Alex audio; updated renderer, no new inference':fixture2d?'engineering fixture, NOT Gemini; real local Alex audio and production 2D renderer/exporter':live?'accepted Gemini plan, real local Alex audio, production renderer and exporter':'manual authored storyboard, real local Alex audio, production renderer and exporter',direction:supplied?.plan?.direction??null,styleResolved:supplied?.plan?.styleResolved??null,styleSummary:supplied?.plan?.styleSummary??null,voiceSeconds:result.voiceSeconds,timelineSeconds:result.timelineSeconds,sceneSeconds:result.sceneSeconds,frames:result.frames,fps:result.fps,extension:result.extension,review:result.review,providerRequests,limitations:live?'desktop Chromium; approximate word timings; visual quality requires review':'desktop Chromium; exact clip boundaries, approximate word timings; manual storyboard, not Gemini output'},null,2));
 }finally{await browser.close();}
