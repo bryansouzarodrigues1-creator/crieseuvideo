@@ -28,8 +28,9 @@ Revisão completa da coreografia do motor antigo continua fora desta etapa; víd
 - [ ] Baixar vídeo com voz no aparelho do usuário: não testável no navegador de teste.
 
 ## Preparação comercial — criação com revisão por etapas
-- [ ] Exigir aprovação explícita antes de gerar a próxima etapa e exportar o vídeo completo.
-- [ ] Permitir refazer somente a etapa pendente, preservando etapas aprovadas.
-- [ ] Salvar aprovações e permitir reprodução de projetos incompletos.
-- [ ] Verificar fluxo, exportação local e telas sem chamadas reais de IA.
+- [x] Exigir aprovação explícita antes de gerar a próxima etapa e exportar o vídeo completo.
+- [x] Permitir refazer somente a etapa pendente, preservando etapas aprovadas.
+- [x] Salvar aprovações e permitir reprodução de projetos incompletos.
+- [x] Verificar fluxo, exportação local e telas sem chamadas reais de IA: 2D/2.5D autenticados, aprovação persistida, refação com falha sem perda de cenas, áudio local de 8 s exportado em WebM; 23 testes passaram.
 - [ ] Validar geração real e voz com o proprietário antes de declarar liberação comercial (aguarda autorização específica de consumo).
+- [ ] Aprovar a qualidade artística com roteiro real e confirmar MP4 com voz no aparelho de destino (aguarda teste autorizado e aparelho do proprietário; navegador de teste usou WebM).

@@ -464,7 +464,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
       if(work&&!batchMatches(work,text,engine,aspect,direction))throw Error('O roteiro ou a direção mudou. Retome o projeto original ou comece um novo.');
       const requestText=work?work.parts[work.plans.length]:text;
       if(work)setNote(`Criando cena ${work.plans.length+1} de ${work.parts.length}…`);
-      const requestedDirection=replacePending&&revisionNotes.trim()?{...direction,brief:(direction.brief+'\nAjuste desta cena: '+revisionNotes.trim()).slice(0,600)}:direction;
+      const requestedDirection=replacePending&&revisionNotes.trim()?{...direction,brief:(direction.brief.slice(0,170)+'\nAjuste desta cena: '+revisionNotes.trim()).slice(0,600)}:direction;
       const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: requestText, aspect, engine, mode, direction:requestedDirection, continuity:work?batchContinuity(work):undefined, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Falha ao criar.');
@@ -475,7 +475,9 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
       const generatedPlan:ExplainerPlan=track&&!incomplete ? fitToTrack(merged, track.duration) : merged;
       setBatch(accepted);
       setRevisionNotes('');
-      setPlan(generatedPlan); seek(0);
+      setPlan(generatedPlan);
+      const firstNewScene=work?work.plans.reduce((n,p)=>n+p.scenes.length,0):0;
+      seek(sceneStart(generatedPlan,firstNewScene)+0.05);
       if(engine!=='3d'){
         try{setReview({plan:generatedPlan,engine,report:inspectEditorialFrames({...generatedPlan,engine})});}
         catch{setReview(null);}
