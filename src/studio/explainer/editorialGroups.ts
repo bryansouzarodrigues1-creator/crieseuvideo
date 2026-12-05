@@ -50,12 +50,16 @@ export function normalizeGroups(raw:unknown):EditorialGroup[]{
  }
  return result;
 }
+/** Drops empty groups nothing points at: an unused group is harmless and should not reject a whole scene. */
+export function pruneEmptyGroups(shapes:readonly Shape[],groups:readonly EditorialGroup[]):EditorialGroup[]{
+ return groups.filter(g=>shapes.some(s=>s.group===g.id)||groups.some(t=>t.attachment?.target===g.id));
+}
 export function groupIssues(shapes:readonly Shape[],groups:readonly EditorialGroup[]):string[]{
  const issues:string[]=[];
  for(const shape of shapes)if(shape.group&&!groups.some(g=>g.id===shape.group))issues.push('Grupo inexistente: '+shape.group);
  for(const g of groups){
   const members=shapes.filter(s=>s.group===g.id);
-  if(members.length<2)issues.push('Grupo precisa de duas peças: '+g.id);
+  if(members.length<1||(members.length<2&&(g.grip||g.attachment||groups.some(t=>t.attachment?.target===g.id))))issues.push('Grupo precisa de duas peças: '+g.id);
   if(new Set(members.map(s=>s.depth??'middle')).size>1)issues.push('Grupo dividido entre planos: '+g.id);
   if(g.grip){
    const a=g.grip,targets=shapes.filter(s=>s.actor?.id===a.actor),target=targets[0];

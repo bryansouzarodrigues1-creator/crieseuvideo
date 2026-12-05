@@ -34,3 +34,5 @@ Revisão completa da coreografia do motor antigo continua fora desta etapa; víd
 - [x] Verificar fluxo, exportação local e telas sem chamadas reais de IA: 2D/2.5D autenticados, aprovação persistida, refação com falha sem perda de cenas, áudio local de 8 s exportado em WebM; 23 testes passaram.
 - [ ] Validar geração real e voz com o proprietário antes de declarar liberação comercial (aguarda autorização específica de consumo).
 - [ ] Aprovar a qualidade artística com roteiro real e confirmar MP4 com voz no aparelho de destino (aguarda teste autorizado e aparelho do proprietário; navegador de teste usou WebM).
+- [x] Teste real autorizado (05/12): 1 chamada Gemini, 33 s; o plano foi recusado por um grupo de uma peça só. Regra afrouxada (grupos de uma peça aceitos, vazios descartados), sem nova chamada.
+- [ ] Repetir o teste real com voz depois da correção: aguarda nova autorização de gasto.
