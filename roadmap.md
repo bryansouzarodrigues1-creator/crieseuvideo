@@ -35,4 +35,5 @@ Revisão completa da coreografia do motor antigo continua fora desta etapa; víd
 - [ ] Validar geração real e voz com o proprietário antes de declarar liberação comercial (aguarda autorização específica de consumo).
 - [ ] Aprovar a qualidade artística com roteiro real e confirmar MP4 com voz no aparelho de destino (aguarda teste autorizado e aparelho do proprietário; navegador de teste usou WebM).
 - [x] Teste real autorizado (05/12): 1 chamada Gemini, 33 s; o plano foi recusado por um grupo de uma peça só. Regra afrouxada (grupos de uma peça aceitos, vazios descartados), sem nova chamada.
-- [ ] Repetir o teste real com voz depois da correção: aguarda nova autorização de gasto.
+- [x] Repetição real autorizada (05/12): 1 chamada Gemini 3.6 Flash high, 84 s, 9.526 tokens; 3 cenas aceitas, falas literais, 25 objetos, 100% com movimento.
+- [ ] Voz em nuvem: desligada no código até existir cobrança/cota por usuário; hoje a voz é a prévia local ou áudio importado. Aguarda decisão do proprietário.
