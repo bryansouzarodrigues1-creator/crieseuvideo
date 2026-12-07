@@ -1,0 +1,77 @@
+name: CrieSeuVideo | fluxo de cliente 2D com Gemini real
+on:
+  push:
+    branches: [qa/fluxo-cliente-2d-20261207]
+permissions:
+  contents: read
+concurrency:
+  group: csv-fluxo-cliente-2d
+  cancel-in-progress: false
+jobs:
+  video:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install studio and isolated test dependencies
+        env:
+          CSV_QA_DEPS: /tmp/csv-customer-qa-deps
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/csv-customer-qa-browser
+        run: |
+          bun install --frozen-lockfile
+          npm install --prefix "$CSV_QA_DEPS" --ignore-scripts --no-audit --no-fund playwright@1.57.0 @electric-sql/pglite@0.3.14
+          node "$CSV_QA_DEPS/node_modules/playwright/cli.js" install chromium
+      - name: Use the customer studio with a sandbox wallet and one real Gemini request
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+          ASAAS_ENV: sandbox
+          CSV_QA_DEPS: /tmp/csv-customer-qa-deps
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/csv-customer-qa-browser
+          SUPABASE_URL: http://127.0.0.1:4319
+          VITE_SUPABASE_URL: http://127.0.0.1:4319
+          SUPABASE_PUBLISHABLE_KEY: qa-anon-local-only
+          VITE_SUPABASE_PUBLISHABLE_KEY: qa-anon-local-only
+          SUPABASE_SERVICE_ROLE_KEY: qa-service-role-local-only
+        run: |
+          test -n "$GEMINI_API_KEY"
+          mkdir -p tmp/cliente-2d
+          node --import=./scripts/cliente-2d-qa/session.mjs node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4186 --strictPort >tmp/cliente-2d/studio.log 2>&1 &
+          studio_pid=$!
+          trap 'kill "$studio_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl --max-time 3 -fsS -o /dev/null http://127.0.0.1:4186/; then break; fi
+            kill -0 "$studio_pid"
+            sleep 1
+          done
+          node scripts/cliente-2d-qa/browser.mjs
+      - name: Verify download and prepare compatible Android file
+        run: |
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg; fi
+          folder=tmp/cliente-2d
+          if [ -f "$folder/exportado.mp4" ]; then
+            cp "$folder/exportado.mp4" "$folder/Copo_com_Gelo_2D.mp4"
+          else
+            ffmpeg -hide_banner -loglevel error -i "$folder/exportado.webm" -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -movflags +faststart "$folder/Copo_com_Gelo_2D.mp4"
+          fi
+          ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,r_frame_rate:format=duration -of json "$folder/Copo_com_Gelo_2D.mp4" | tee "$folder/media.json"
+      - name: Archive the video and its generation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluxo-cliente-2d-gemini
+          retention-days: 2
+          if-no-files-found: warn
+          path: |
+            tmp/cliente-2d/Copo_com_Gelo_2D.mp4
+            tmp/cliente-2d/exportado.webm
+            tmp/cliente-2d/direcao.json
+            tmp/cliente-2d/provider.json
+            tmp/cliente-2d/media.json
