@@ -720,8 +720,11 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   // Authored cuts and motion come from the director, not the stock entrance/exit animation.
   const push = authored?1:1 + Math.min(local, 8) * 0.008;
   const fit = fitScale(ext, z.hero, Infinity) / (authored ? 1.015 : 1.065);
-  const fixed=cuts&&pass!=='action'
-    ? editorialCutPose(cuts,sceneActionTime(scene,local,duration).local,z.hero,u,fit)
+  // Compare the movement at a single framing the viewer actually sees.
+  // Holding the closest shot still prevents the cuts from inflating motion.
+  const reviewCut=pass==='action'?cuts?.reduce((closest,cut)=>cut.zoom>=closest.zoom?cut:closest):undefined;
+  const fixed=cuts
+    ? editorialCutPose(cuts,reviewCut?.time??sceneActionTime(scene,local,duration).local,z.hero,u,fit)
     : authored&&scene.framing?fixedEditorialPose(scene.framing,z.hero,u):undefined;
   const sBase = fixed?.scale??Math.min(k, fit), sSteady = sBase * push;
   const spot = fixed??centerIn(ext, z.hero, sSteady);
