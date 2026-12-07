@@ -36,7 +36,7 @@ export function motionAudit(plan: ExplainerPlan) {
 
 
 function visibleChange(motion: ShapeMotionKey[] | undefined, area: number, rotates: boolean) {
-  if (area < 2200 || !motion?.length || !motion.some((key) => key.opacity >= 0.65)) return false;
+  if (!motion || motion.length < 2 || !motion.some(({scale, opacity}) => area * scale ** 2 * opacity >= 2200)) return false;
   const first = motion[0];
   return motion.some((pose) =>
     Math.hypot(pose.dx - first.dx, pose.dy - first.dy) >= 45 ||

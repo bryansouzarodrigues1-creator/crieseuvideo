@@ -104,6 +104,13 @@ globalThis.fetch = async (input, options) => {
     try {
       const response = await providerFetch(input, options);
       await writeFile('tmp/cliente-2d/provider.json', JSON.stringify({ real: true, calls: geminiCalls, status: response.status }));
+
+      if (response.ok) {
+        const result = await response.clone().json();
+        const parts = result.candidates?.[0]?.content?.parts ?? [];
+        const scene = parts.filter((part) => !part.thought && typeof part.text === 'string').map((part) => part.text).join('');
+        await writeFile('tmp/cliente-2d/gemini-scene.json', scene);
+      }
       return response;
     } catch (error) {
       await writeFile('tmp/cliente-2d/provider.json', JSON.stringify({ real: true, calls: geminiCalls, error: error.name }));

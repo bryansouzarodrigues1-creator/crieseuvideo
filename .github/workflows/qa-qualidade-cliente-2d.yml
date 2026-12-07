@@ -76,3 +76,4 @@ jobs:
             tmp/cliente-2d/provider.json
             tmp/cliente-2d/media.json
             tmp/cliente-2d/quality.json
+            tmp/cliente-2d/gemini-scene.json

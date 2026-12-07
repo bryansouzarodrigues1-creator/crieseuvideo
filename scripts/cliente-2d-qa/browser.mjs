@@ -67,6 +67,7 @@ try {
     return {baseline:inspectEditorialFrames(baseline), revised:inspectEditorialFrames(plan)};
   }, {plan:result.plan, baseline});
   await writeFile(out + '/quality.json', JSON.stringify(quality, null, 2));
+  console.log(JSON.stringify(quality));
   assert.deepEqual(quality.revised.issues, []);
 
   await page.getByRole('button', {name:'Aprovar cena 1',exact:true}).click();
