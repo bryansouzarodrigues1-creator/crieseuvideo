@@ -20,7 +20,7 @@ import {synthesizeAlexInBrowser,type AlexBrowserOptions} from '../components/ale
 import {assembleEditorialNarration} from './editorialNarration';
 import { buildEditorialVoiceTrack, preferredNarrationVoice } from './voice';
 import { drawExplainerFrame, drawOverlay } from './render';
-import { inspectEditorialFrames,type EditorialReview } from './editorialReview';
+import { firstBlockingEditorialIssue, inspectEditorialFrames,type EditorialReview } from './editorialReview';
 import { previewEditorialRepair,type RepairPreview } from './editorialRepairPreview';
 import { detectCues } from './keywords';
 import type { Toon3D } from './toon3d';
@@ -544,7 +544,11 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
         projectId: work.billingId, fullScript: work.script, scene: work.plans.length + 1,
         aspect: work.aspect, engine: work.engine,
       } : undefined;
-      const requestedDirection=replacePending&&revisionNotes.trim()?{...direction,brief:(direction.brief.slice(0,170)+'\nAjuste desta cena: '+revisionNotes.trim()).slice(0,600)}:direction;
+      const frameIssue = commercial && replacePending && engine==='2d'
+        ? firstBlockingEditorialIssue(currentReview ?? inspectEditorialFrames({...plan,engine}),plan.scenes.length)
+        : undefined;
+      const adjustment = frameIssue?.message ?? revisionNotes.trim();
+      const requestedDirection=replacePending&&adjustment?{...direction,brief:(direction.brief.slice(0,170)+'\nAjuste desta cena: '+adjustment).slice(0,600)}:direction;
       const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: requestText, aspect, engine, mode, commercial: commercialRequest, direction:requestedDirection, continuity:work?batchContinuity(work):undefined, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Falha ao criar.');
@@ -558,17 +562,23 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
       setPlan(generatedPlan);
       const firstNewScene=work?work.plans.reduce((n,p)=>n+p.scenes.length,0):0;
       seek(sceneStart(generatedPlan,firstNewScene)+0.05);
-      if(engine!=='3d'){
-        try{setReview({plan:generatedPlan,engine,report:inspectEditorialFrames({...generatedPlan,engine})});}
-        catch{setReview(null);}
-      }
+      let blockingIssue: string | undefined;
+      try{
+        const report=inspectEditorialFrames({...generatedPlan,engine});
+        setReview({plan:generatedPlan,engine,report});
+        if(commercial&&engine==='2d'&&generatedPlan.scenes.at(-1)?.cameraCuts){
+          blockingIssue=firstBlockingEditorialIssue(report,generatedPlan.scenes.length)?.message;
+        }
+      }catch{setReview(null);}
       for (const sc of data.plan.scenes as ExplainerPlan['scenes']) if (sc.visual === 'custom' && sc.drawing?.length) addToVault(sc.text, sc.drawing);
       setVaultCount(listVault().length);
       setGenId(null); setRated(null); setReason('');
       if(accepted){
         if (commercial) onCreditSpent?.();
         saveProject({id:projectId,title:generatedPlan.title,script:text,direction,batch:accepted,plan:generatedPlan,updatedAt:Date.now()});
-        setNote(accepted.sceneMode === 'short2d' ? 'Vídeo 2D criado. Confira a prévia e aprove para baixar.'
+        setNote(blockingIssue
+          ? blockingIssue+' Use Refazer esta cena.'
+          : accepted.sceneMode === 'short2d' ? 'Vídeo 2D criado. Confira a prévia e aprove para baixar.'
           : `Cena ${accepted.plans.length} de ${accepted.parts.length} pronta para sua avaliação.`);
         return;
       }
@@ -585,6 +595,17 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
   };
   const approveCurrentBlock=()=>{
     if(!batch||busy||recording!==null)return;
+    if(shouldCheckPendingScene){
+      try{
+        const report=currentReview??inspectEditorialFrames({...plan,engine});
+        setReview({plan,engine,report});
+        const issue=firstBlockingEditorialIssue(report,plan.scenes.length);
+        if(issue){setNote(issue.message+' Use Refazer esta cena.');return;}
+      }catch{
+        setNote('Não foi possível conferir a prévia. Tente abrir a cena novamente.');
+        return;
+      }
+    }
     const next=approveEditorialBlock(batch);
     setBatch(next);setRevisionNotes('');
     saveProject({id:projectId,title:plan.title,script,direction,batch:next,plan,updatedAt:Date.now()});
@@ -592,6 +613,10 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
   };
   const jumpTo = (i: number) => seek(sceneStart(plan, i) + 0.6);
   const currentReview=review?.plan===plan&&review.engine===engine?review.report:null;
+  const shouldCheckPendingScene=commercial&&engine==='2d'&&pending&&!!plan.scenes.at(-1)?.cameraCuts;
+  const pendingSceneIssue=shouldCheckPendingScene&&currentReview
+    ? firstBlockingEditorialIssue(currentReview,plan.scenes.length)
+    : undefined;
   const requestGeminiReview=async()=>{
     if(busy||locked||recording!==null||engine==='3d'||!plan.scenes.length)return;
     const index=sceneAt(plan,time)?.index??0,scene=plan.scenes[index];
@@ -895,10 +920,12 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
               </li>)}
             </ol>
             {pending&&<>
-              <Button disabled={busy||recording!==null} onClick={approveCurrentBlock}><ThumbsUp/>Aprovar cena {approvedBlocks(batch)+1}</Button>
-              <label className="explainer-label block" htmlFor="ex-revision">O que precisa melhorar?</label>
-              <textarea id="ex-revision" className="explainer-textarea" rows={2} maxLength={400} disabled={busy||recording!==null} value={revisionNotes} onChange={e=>setRevisionNotes(e.target.value)} placeholder="Ex.: a roda precisa ficar na mão do mecânico."/>
-              <Button variant="outline" disabled={busy||recording!==null||approvedBlocks(batch)!==batch.plans.length-1} onClick={()=>void generate(script,true)}><Wand2/>Refazer somente esta cena</Button>
+              <Button disabled={busy||recording!==null||!!pendingSceneIssue} onClick={approveCurrentBlock}><ThumbsUp/>Aprovar cena {approvedBlocks(batch)+1}</Button>
+              {!commercial&&<>
+                <label className="explainer-label block" htmlFor="ex-revision">O que precisa melhorar?</label>
+                <textarea id="ex-revision" className="explainer-textarea" rows={2} maxLength={400} disabled={busy||recording!==null} value={revisionNotes} onChange={e=>setRevisionNotes(e.target.value)} placeholder="Ex.: a roda precisa ficar na mão do mecânico."/>
+              </>}
+              <Button variant="outline" disabled={busy||recording!==null||approvedBlocks(batch)!==batch.plans.length-1} onClick={()=>void generate(script,true)}><Wand2/>{commercial?'Refazer esta cena':'Refazer somente esta cena'}</Button>
             </>}
           </section>}
           <Button className="explainer-generate" onClick={() => generate()}

@@ -6,11 +6,12 @@ import { ACTOR_GUIDE, GRIP_GUIDE, actorContinuity } from "@/studio/explainer/edi
 import { TEXTURE_GUIDE } from "@/studio/explainer/editorialTextures";
 import { MATERIAL_GUIDE } from "@/studio/explainer/editorialMaterials";
 import { GROUP_GUIDE, SUPPORT_GUIDE, ATTACHMENT_GUIDE, normalizeGroups, groupIssues, pruneEmptyGroups } from "@/studio/explainer/editorialGroups";
+import { normalizeEditorialCuts } from '@/studio/explainer/editorialFraming';
 import { BACKDROP_GUIDE, normalizeBackdrop } from "@/studio/explainer/editorialBackdrop";
 import { askGeminiForEditorial, parseJson } from "@/studio/server/ai";
 import { DRAWING_GUIDE, normalizeDrawing } from "@/studio/explainer/drawing";
 import { MOTION_GUIDE } from "@/studio/explainer/shapeMotion";
-import { motionAudit } from "@/studio/explainer/motionAudit";
+import { hasReadableEditorialAction, motionAudit } from "@/studio/explainer/motionAudit";
 import { SETTING_GUIDE } from "@/studio/explainer/settings";
 import { normalizePlan, VISUALS, MOODS, PALETTES } from "@/studio/explainer/plan";
 const normalizeWords=(s:string)=>s.trim().replace(/\s+/g,' ');
@@ -26,6 +27,7 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
   const refs=gallery.map(g=>({id:g.id.slice(0,80),name:g.name.slice(0,100)}));
   const continuity=body.continuity&&typeof body.continuity==='object'?JSON.stringify(body.continuity).slice(0,3500):'';
   const singleScene=creative&&!!body.continuity&&typeof body.continuity==='object'&&(body.continuity as Record<string,unknown>).sceneMode==='single';
+  const timed2d=singleScene&&!depth;
   const prompt=creative?focusedEditorialPrompt(script,aspect,depth,body.direction,continuity,singleScene):[
     "Você é diretor de animação editorial brasileira, profissional, com foco em clareza e retenção.",
     directionPrompt(body.direction),
@@ -82,6 +84,18 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
       }else delete scene.actionDuration;
       const issues=groupIssues(shapes??[],groups);
       if(issues.length)return Response.json({error:'Direção de objetos vinculados inválida: '+issues.join('; '),code:'invalid_groups'},{status:502});
+      if(timed2d){
+        if(!hasReadableEditorialAction(shapes??[],groups)){
+          return Response.json({error:'A ação ficou pequena demais para ler na tela. Refaça a cena para o Gemini tentar outra composição.',code:'weak_scene_action',usage:answer.usage},{status:502});
+        }
+        const cuts=normalizeEditorialCuts(scene.cameraCuts);
+        if(!cuts){
+          return Response.json({error:'A animação veio sem duas tomadas úteis. Refaça a cena para o Gemini tentar outro enquadramento.',code:'invalid_camera_cuts',usage:answer.usage},{status:502});
+        }
+        scene.cameraCuts=cuts;
+        scene.camera='static';
+        delete scene.framing;
+      }else delete scene.cameraCuts;
       scene.composition='authored';
     }
     const hit=gallery.find(g=>g.id===scene.gallery);

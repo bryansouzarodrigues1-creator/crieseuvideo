@@ -1,7 +1,7 @@
 import {drawEditorialActor} from './editorialActor';
 import {paintTexture} from './editorialTextures';
 import {materialFill,drawContactShadow} from './editorialMaterials';
-import {fixedEditorialPose,immersiveStagePose} from './editorialFraming';
+import {editorialCutPose,fixedEditorialPose,immersiveStagePose} from './editorialFraming';
 import {groupPose,groupPoint,type EditorialGroup} from './editorialGroups';
 import {drawEditorialBackdrop} from './editorialBackdrop';
 import {editorialCameraPose,EDITORIAL_CAMERA_MAX_SCALE,EDITORIAL_CAMERA_MAX_SHIFT} from './editorialCamera';
@@ -472,7 +472,7 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
   });
 }
 
-export type EditorialRenderPass='full'|'art'|'background';
+export type EditorialRenderPass='full'|'art'|'background'|'action';
 export function drawExplainerFrame(c: CanvasRenderingContext2D, plan: ExplainerPlan, t: number, pass:EditorialRenderPass='full') {
   const w = c.canvas.width, h = c.canvas.height, u = Math.min(w, h) / 1080;
   const at = sceneAt(plan, t);
@@ -593,7 +593,7 @@ function drawHero(c: CanvasRenderingContext2D, scene: ExplainerScene, local: num
     case 'city_night': break;
     case 'custom': {
       const shapes=sceneShapes(scene);
-      const shot=scene.camera??(depth?'slide_right':'static');
+      const shot=!depth&&scene.cameraCuts?'static':scene.camera??(depth?'slide_right':'static');
       if(!depth){
         const pose=editorialCameraPose(shot,'middle',local,duration,false);
         c.save();c.translate(pose.x*u,pose.y*u);c.scale(pose.scale,pose.scale);
@@ -672,7 +672,8 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   if(pass==='background')return;
   const wd = wordAt(scene, local);
   const talk = wd?.speaking ? 0.35 + 0.65 * Math.abs(Math.sin(wd.since * 17 + wd.index)) * (1 - 0.4 * clamp(wd.since / 0.5)) : 0;
-  const portrait = h > w, k = !depth&&scene.motion2d===true?Infinity:portrait ? 1.15 : 0.9;
+  const cuts = depth ? undefined : scene.cameraCuts;
+  const portrait = h > w, k = !depth&&(scene.motion2d===true||cuts)?Infinity:portrait ? 1.15 : 0.9;
   const outerLabel = !!scene.label && !LABEL_IN_PROP.has(scene.visual);
   const z = frameZones(w, h, outerLabel);
   if(depth&&scene.visual==='custom'&&scene.composition==='authored'&&scene.stage==='immersive'){
@@ -684,7 +685,7 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
     c.translate(pose.x,pose.y);
     drawHero(c,scene,local,t,pose.unit,talk,wd?.since??1,true,duration);
     c.restore();
-    if(pass==='art')return;
+    if(pass==='art'||pass==='action')return;
     // Subtle gradient scrim, not a rectangular card: readability without
     // breaking the image. Keep captions in the original platform-safe zone.
     const scrim=c.createLinearGradient(0,z.caption.y0-h*.08,0,h);
@@ -703,7 +704,7 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   if(authored){
     // Use the actual selected shot's endpoints instead of budgeting the
     // maximum travel of every possible camera. Static layers still scale.
-    const shot=scene.camera??(depth?'slide_right':'static');
+    const shot=cuts?'static':scene.camera??(depth?'slide_right':'static');
     const layers=depth?(['back','middle','front'] as const):(['middle'] as const);
     const base=ext;
     for(const layer of layers)for(const at of [0,duration]){
@@ -718,8 +719,11 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   }
   // Authored cuts and motion come from the director, not the stock entrance/exit animation.
   const push = authored?1:1 + Math.min(local, 8) * 0.008;
-  const fixed=authored&&scene.framing?fixedEditorialPose(scene.framing,z.hero,u):undefined;
-  const sBase = fixed?.scale??Math.min(k, fitScale(ext, z.hero, Infinity) / (authored?1.015:1.065)), sSteady = sBase * push;
+  const fit = fitScale(ext, z.hero, Infinity) / (authored ? 1.015 : 1.065);
+  const fixed=cuts&&pass!=='action'
+    ? editorialCutPose(cuts,sceneActionTime(scene,local,duration).local,z.hero,u,fit)
+    : authored&&scene.framing?fixedEditorialPose(scene.framing,z.hero,u):undefined;
+  const sBase = fixed?.scale??Math.min(k, fit), sSteady = sBase * push;
   const spot = fixed??centerIn(ext, z.hero, sSteady);
   // camera: whip-in from alternating sides, slow push-in, quick exit
   const enter = authored?1:pop(local, 0.05, 0.5), dir = index % 2 ? 1 : -1;
@@ -740,7 +744,7 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   });
   c.restore();
   // Review art without captions or badges: text must not mask missing action.
-  if(pass==='art')return;
+  if(pass==='art'||pass==='action')return;
   // label badge: fixed slot above the hero zone
   if (outerLabel)
     badge(c, scene.label!.toUpperCase(), w / 2, (z.label.y0 + z.label.y1) / 2, u, pop(local, 0.5) * (1 - exit), -0.06 + Math.sin(t * 2) * 0.02, scene.visual === 'city_night' ? '#3DDC97' : '#FFFFFF');

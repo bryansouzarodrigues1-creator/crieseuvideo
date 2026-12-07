@@ -114,3 +114,44 @@ describe('one-scene production clock',()=>{
   expect((await invalid.json()).code).toBe('invalid_action_clock');
  });
 });
+
+describe('automatic 2D direction through the customer route', () => {
+  const body = { continuity: { sceneMode: 'single' } };
+  const cameraCuts = [
+    { time: 0, x: 0, y: 40, zoom: 1 },
+    { time: 2.3, x: 110, y: 40, zoom: 1.45 },
+  ];
+  const largeAction = {
+    ...scene(script),
+    drawing: [
+      ...scene(script).drawing,
+      { type: 'rect', x: 5, y: 10, w: 120, h: 70, color: '#F6A632',
+        motion: [{ time: 0 }, { time: 3, dx: 105 }] },
+    ],
+    cameraCuts,
+  };
+
+  it('rejects a static subject with small animated particles before the first scene commits', async () => {
+    const circles = [0, 1, 2].map((i) => ({
+      type: 'circle', x: i * 20, y: 30, r: 12, color: '#99EEFF',
+      motion: [{ time: 0 }, { time: 3, dy: 120, opacity: 0.3 }],
+    }));
+    const director = vi.fn(async () => answer({ scenes: [{ ...scene(script), cameraCuts, drawing: [...scene(script).drawing, ...circles] }] }));
+    const res = await directEditorialPlan(body, script, '9:16', false, director);
+    expect(res.status).toBe(502);
+    expect((await res.json()).code).toBe('weak_scene_action');
+    expect(director).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires distinct camera cuts and preserves literal narration with the moving subject', async () => {
+    const invalid = { ...largeAction, cameraCuts: [cameraCuts[0], { ...cameraCuts[0], time: 2.3 }] };
+    const rejected = await directEditorialPlan(body, script, '9:16', false, async () => answer({ scenes: [invalid] }));
+    expect((await rejected.json()).code).toBe('invalid_camera_cuts');
+    const director = vi.fn(async (_prompt: string) => answer({ scenes: [largeAction] }));
+    const res = await directEditorialPlan(body, script, '9:16', false, director);
+    expect(res.status).toBe(200);
+    expect((await res.json()).plan.scenes[0]).toMatchObject({ text: script, actionDuration: 4, cameraCuts });
+    expect(director.mock.calls[0][0]).toContain('cortes secos');
+    expect(director).toHaveBeenCalledTimes(1);
+  });
+});
