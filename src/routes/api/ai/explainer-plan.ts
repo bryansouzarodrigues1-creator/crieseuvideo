@@ -6,7 +6,7 @@ import { MATERIAL_GUIDE } from "@/studio/explainer/editorialMaterials";
 import { applySceneEdits, sceneInventory } from "@/studio/explainer/editorialEdits";
 import { ATTACHMENT_GUIDE } from "@/studio/explainer/editorialGroups";
 import { createFileRoute } from "@tanstack/react-router";
-import { askGeminiForEditorialReview, parseJson } from "@/studio/server/ai";
+import { askGeminiForEditorial, askGeminiForEditorialReview, parseJson } from "@/studio/server/ai";
 import { normalizePlan } from "@/studio/explainer/plan";
 import {isShort2DScript} from "@/studio/explainer/editorialShort2D";
 import {editorialBetaEligible,runEditorialBeta} from "@/studio/server/editorialBetaQuota";
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { authenticatedUser, commercialScene, runPaidEditorialAttempt, isStudioOperator } = await import('@/studio/payments/billing.server');
+        const { authenticatedUser, billingEnvironment, commercialScene, runPaidEditorialAttempt, isStudioOperator } = await import('@/studio/payments/billing.server');
         const user = await authenticatedUser(request);
         if (!user) return Response.json({ error: 'Entre na sua conta para gerar a animação.' }, { status: 401 });
         const rawBody=await request.text();
@@ -112,8 +112,24 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
           const continuity = {
             ...body.continuity, sceneMode: 'single', index: paidScene.scene, total: paidScene.scenes.length,
           };
-          return await runPaidEditorialAttempt(userId, paidScene, 'direction',
-            () => directEditorialPlan({ ...body, mode: 'creative', continuity }, script, aspect, depth));
+          return await runPaidEditorialAttempt(userId, paidScene, 'direction', async () => {
+            const startedAt = Date.now();
+            let model: string | undefined;
+            let usage: Awaited<ReturnType<typeof askGeminiForEditorial>>['usage'];
+            const result = await directEditorialPlan(
+              { ...body, mode: 'creative', continuity }, script, aspect, depth,
+              async (prompt, profile) => {
+                const answer = await askGeminiForEditorial(prompt, profile);
+                ({ model, usage } = answer);
+                return answer;
+              },
+            );
+            console.info('editorial_usage', {
+              kind: 'direction', environment: billingEnvironment(), project: paidScene.projectId,
+              scene: paidScene.scene, model, status: result.status, elapsedMs: Date.now() - startedAt, ...usage,
+            });
+            return result;
+          });
 
         } finally {active.delete(userId);}
       }

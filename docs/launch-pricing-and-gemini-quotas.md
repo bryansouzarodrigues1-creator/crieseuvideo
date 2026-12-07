@@ -1,5 +1,22 @@
 # CrieSeuVideo — margem por vídeo e Gemini (pré-lançamento)
-Atualizado em 24/11/2026. Plano interno, **não é tabela de preços publicada nem custos efetivamente medidos**.
+Estimativas internas para homologação comercial. Oferta Pro revisada em 7 de dezembro de 2026.
+
+## Oferta Pro em validação — 7 de dezembro de 2026
+
+O candidato é **R$ 37 por quatro vídeos curtos em 2D ou 2.5D**, com até quatro cenas, cerca de 20 a 30 segundos e uma refação de cena por vídeo. A cobrança por Pix seria avulsa. Esses limites são a hipótese comercial a validar, com cobrança real desativada.
+
+A simulação provisiona R$ 2,00 por recebimento e R$ 2,22 para tributos e contingências. Os R$ 32,78 restantes permitem até R$ 9,83 em custos variáveis para a meta de 30%. O valor de câmbio usado é R$ 6 por dólar, acima dos R$ 5,6934 da PTAX de venda de 4 de dezembro. [Asaas](https://central.ajuda.asaas.com/hc/pt-br/articles/32040230167067-Quais-s%C3%A3o-as-taxas-para-receber-via-Pix) [PTAX](https://ptax.bcb.gov.br/ptax_internet/consultarUltimaCotacaoDolar.do)
+
+| Vídeos por Pix de R$ 37 | Custo máximo por vídeo |
+| --- | --- |
+| 4 | R$ 2,46 |
+| 5 | R$ 1,97 |
+| 8 | R$ 1,23 |
+| 10 | R$ 0,98 |
+
+Um teste de direção com Gemini 3.6 Flash High registrou 9.526 tokens no total. Usando esse volume por chamada e a tarifa de saída para todos os tokens, o cenário conservador a partir de janeiro custa R$ 0,43 por chamada. Quatro cenas e uma refação somam R$ 2,14 em direção. Com uma provisão de R$ 0,10 para voz e R$ 0,20 para outros custos variáveis, a simulação chega a R$ 2,44 por vídeo. A tarifa paga de entrada e saída do Gemini 3.6 Flash dobra em 1º de janeiro de 2027. [Preços Gemini](https://ai.google.dev/gemini-api/docs/pricing)
+
+O limite técnico atual de geração permite chamadas maiores que essa hipótese. Antes de cobrar, fixe os limites da oferta, verifique o custo por vídeo concluído com a geração cena por cena e confira a voz no painel de Run credits. Os logs `editorial_usage` agrupam as solicitações pelo identificador do projeto. Some entrada, pensamento e saída nas tentativas de direção e use a cobrança real do gateway para voz. A exportação no Android faz parte da aceitação do teste. [Consumo no Lovable](https://docs.lovable.dev/features/ai#usage-and-pricing)
 
 ## O que é vendável agora
 - **Editor Motion 2D:** roteiro em cenas, canvas procedural, prévia, legendas em zonas seguras, exportação por navegador (MP4 quando suportado, WebM em outros). Esse é o produto que pode começar pequeno, após validação de geração do usuário final.

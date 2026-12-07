@@ -7,7 +7,7 @@ export const Route = createFileRoute("/api/ai/narrate")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { authenticatedUser, commercialScene, runPaidEditorialAttempt } =
+        const { authenticatedUser, billingEnvironment, commercialScene, runPaidEditorialAttempt } =
           await import("@/studio/payments/billing.server");
         const user = await authenticatedUser(request);
         if (!user) return Response.json({ error: "Entre para gerar a narração." }, { status: 401 });
@@ -34,6 +34,19 @@ export const Route = createFileRoute("/api/ai/narrate")({
           return Response.json({ error: "Cena ou voz inválida." }, { status: 400 });
 
         return runPaidEditorialAttempt(user.id, scene, "voice", async () => {
+          const model = process.env.LOVABLE_NARRATION_MODEL || MODEL;
+          const startedAt = Date.now();
+          const record = (status: number, audioBytes?: number) =>
+            console.info("editorial_usage", {
+              kind: "voice",
+              environment: billingEnvironment(),
+              project: scene.projectId,
+              scene: scene.scene,
+              model,
+              status,
+              elapsedMs: Date.now() - startedAt,
+              audioBytes,
+            });
           const direction =
             "Narre em português do Brasil. Use ritmo natural, dicção clara e pausas curtas. Leia apenas o trecho a seguir, sem acrescentar palavras.";
           const upstream = await fetch("https://ai.gateway.lovable.dev/v1/audio/speech", {
@@ -41,7 +54,7 @@ export const Route = createFileRoute("/api/ai/narrate")({
             headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
             signal: AbortSignal.timeout(35_000),
             body: JSON.stringify({
-              model: process.env.LOVABLE_NARRATION_MODEL || MODEL,
+              model,
               contents: [{ role: "user", parts: [{ text: direction + "\n\n" + text }] }],
               generationConfig: {
                 responseModalities: ["AUDIO"],
@@ -52,6 +65,7 @@ export const Route = createFileRoute("/api/ai/narrate")({
           });
           const type = upstream.headers.get("Content-Type");
           if (!upstream.ok || !type?.toLowerCase().startsWith("audio/")) {
+            record(upstream.status);
             return Response.json(
               {
                 error:
@@ -61,6 +75,7 @@ export const Route = createFileRoute("/api/ai/narrate")({
             );
           }
           const audio = await upstream.arrayBuffer();
+          record(upstream.status, audio.byteLength);
           if (audio.byteLength < 44 || audio.byteLength > 5_000_000) {
             return Response.json(
               { error: "O Gemini devolveu um áudio inválido." },
