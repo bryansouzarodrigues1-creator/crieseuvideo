@@ -13,6 +13,9 @@ export const Route = createFileRoute("/api/ai/generate-captions")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const { checkLabAccess } = await import('@/studio/payments/billing.server');
+        const unauthorized = await checkLabAccess(request);
+        if (unauthorized) return unauthorized;
         const body = await request.json().catch(() => ({}));
         const prompt = String(body.scriptOrPrompt ?? "").slice(0, 5000);
         const total = Number(body.totalDuration) || 12;

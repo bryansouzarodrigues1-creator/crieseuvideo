@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import {
   ArrowRight, ArrowUpRight, Captions, Check, ChevronDown, CirclePlay,
-  Clapperboard, Clock3, Download, Film, LockKeyhole, MonitorPlay,
+  Clapperboard, Download, Film, LockKeyhole, MonitorPlay,
   Scissors, SlidersHorizontal, Sparkles, Users, WandSparkles,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -9,45 +9,21 @@ import { supabase } from '@/integrations/supabase/client';
 import '../launch-v2.css';
 
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/Jba8u5eY9heEw9fGj9rnCg?s=cl&p=a&iam=2';
-const LAUNCH_TIME = new Date('2026-12-05T19:00:00-03:00').getTime();
 
 export const Route = createFileRoute('/')({
   ssr: false,
   head: () => ({
     meta: [
       { title: 'CrieSeuVideo | Suas ideias merecem virar animação' },
-      { name: 'description', content: 'Conheça o CrieSeuVideo: transforme roteiros em cenas animadas, revise no editor e exporte seus vídeos. Saiba mais sobre o lançamento em 5 de dezembro.' },
+      { name: 'description', content: 'Conheça o CrieSeuVideo: transforme roteiros em cenas animadas, revise no editor e exporte seus vídeos.' },
       { property: 'og:title', content: 'CrieSeuVideo — Sua ideia merece sair do papel' },
-      { property: 'og:description', content: 'Conheça os benefícios reais do estúdio de animações 2D e acompanhe o lançamento previsto para 5 de dezembro.' },
+      { property: 'og:description', content: 'Crie cenas animadas em 2D e 2.5D, revise a prévia e baixe seu vídeo.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
   }),
   component: LaunchV2,
 });
-
-function Clock() {
-  const [remaining, setRemaining] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setRemaining(Math.max(0, Math.floor((LAUNCH_TIME - Date.now()) / 1000)));
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const seconds = remaining ?? 0;
-  const values = [
-    { label: 'dias', value: Math.floor(seconds / 86400) },
-    { label: 'horas', value: Math.floor(seconds / 3600) % 24 },
-    { label: 'min', value: Math.floor(seconds / 60) % 60 },
-    { label: 'seg', value: seconds % 60 },
-  ];
-  return <div className="csv2-clock" aria-label="Contagem regressiva para 5 de dezembro, 19 horas, horário de Brasília">
-    {values.map((v) => <div className="csv2-clock-tile" key={v.label}>
-      <strong>{remaining === null ? '--' : String(v.value).padStart(2, '0')}</strong>
-      <span>{v.label}</span>
-    </div>)}
-  </div>;
-}
 
 function Brand() {
   return <a href="/" className="csv2-brand" aria-label="CrieSeuVideo, início">
@@ -250,14 +226,11 @@ function LaunchV2() {
       <section className="csv2-launch" id="lancamento">
         <div className="csv2-container csv2-launch-layout">
           <div className="csv2-launch-copy">
-            <div className="csv2-launch-flag"><Clock3 size={17}/> ANOTE A DATA</div>
-            <h2>O começo está <span>mais perto.</span></h2>
-            <p>Estamos trabalhando para abrir a próxima fase do CrieSeuVideo em <strong>5 de dezembro de 2026, às 19h</strong> (horário de Brasília).</p>
-            <small>Data prevista e sujeita aos testes finais de qualidade, login e pagamentos.</small>
+            <h2>Da primeira cena <span>ao vídeo completo.</span></h2>
+            <p>Entre com o Google para consultar seus créditos e acessar o estúdio.</p>
           </div>
-          <div className="csv2-launch-timer">
-            <p>CONTAGEM REGRESSIVA</p>
-            <Clock/>
+          <div>
+            <a href="/estudio" className="csv2-button csv2-button-red">Acessar estúdio <ArrowUpRight size={17}/></a>
           </div>
         </div>
       </section>

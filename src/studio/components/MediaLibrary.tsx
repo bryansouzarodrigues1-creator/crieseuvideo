@@ -1,3 +1,4 @@
+import { authorizedFetch } from '../authorizedFetch';
 import React, { useState, useRef } from 'react';
 import { 
   Upload, 
@@ -206,7 +207,7 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = ({
     audioEngine.playSFX('click');
 
     try {
-      const res = await fetch('/api/ai/generate-captions', {
+      const res = await authorizedFetch('/api/ai/generate-captions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -280,7 +281,7 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = ({
     audioEngine.playSFX('click');
 
     try {
-      const res = await fetch('/api/ai/generate-storyboard', {
+      const res = await authorizedFetch('/api/ai/generate-storyboard', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ideaPrompt: aiIdeaInput }),

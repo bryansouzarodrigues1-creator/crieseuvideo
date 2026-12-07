@@ -23,6 +23,7 @@ import { Route as ApiAiGenerateStoryboardRouteImport } from './routes/api/ai/gen
 import { Route as ApiAiNarrateRouteImport } from './routes/api/ai/narrate'
 import { Route as ApiAiScriptToFullVideoRouteImport } from './routes/api/ai/script-to-full-video'
 import { Route as ApiAiTranscribeRouteImport } from './routes/api/ai/transcribe'
+import { Route as ApiWebhooksAsaasRouteImport } from './routes/api/webhooks/asaas'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +95,11 @@ const ApiAiTranscribeRoute = ApiAiTranscribeRouteImport.update({
   path: '/api/ai/transcribe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebhooksAsaasRoute = ApiWebhooksAsaasRouteImport.update({
+  id: '/api/webhooks/asaas',
+  path: '/api/webhooks/asaas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/api/ai/narrate': typeof ApiAiNarrateRoute
   '/api/ai/script-to-full-video': typeof ApiAiScriptToFullVideoRoute
   '/api/ai/transcribe': typeof ApiAiTranscribeRoute
+  '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/api/ai/narrate': typeof ApiAiNarrateRoute
   '/api/ai/script-to-full-video': typeof ApiAiScriptToFullVideoRoute
   '/api/ai/transcribe': typeof ApiAiTranscribeRoute
+  '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/api/ai/narrate': typeof ApiAiNarrateRoute
   '/api/ai/script-to-full-video': typeof ApiAiScriptToFullVideoRoute
   '/api/ai/transcribe': typeof ApiAiTranscribeRoute
+  '/api/webhooks/asaas': typeof ApiWebhooksAsaasRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/api/ai/narrate'
     | '/api/ai/script-to-full-video'
     | '/api/ai/transcribe'
+    | '/api/webhooks/asaas'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/api/ai/narrate'
     | '/api/ai/script-to-full-video'
     | '/api/ai/transcribe'
+    | '/api/webhooks/asaas'
   id:
     | '__root__'
     | '/'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/api/ai/narrate'
     | '/api/ai/script-to-full-video'
     | '/api/ai/transcribe'
+    | '/api/webhooks/asaas'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -210,6 +222,7 @@ export interface RootRouteChildren {
   ApiAiNarrateRoute: typeof ApiAiNarrateRoute
   ApiAiScriptToFullVideoRoute: typeof ApiAiScriptToFullVideoRoute
   ApiAiTranscribeRoute: typeof ApiAiTranscribeRoute
+  ApiWebhooksAsaasRoute: typeof ApiWebhooksAsaasRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiTranscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/webhooks/asaas': {
+      id: '/api/webhooks/asaas'
+      path: '/api/webhooks/asaas'
+      fullPath: '/api/webhooks/asaas'
+      preLoaderRoute: typeof ApiWebhooksAsaasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -330,6 +350,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiNarrateRoute: ApiAiNarrateRoute,
   ApiAiScriptToFullVideoRoute: ApiAiScriptToFullVideoRoute,
   ApiAiTranscribeRoute: ApiAiTranscribeRoute,
+  ApiWebhooksAsaasRoute: ApiWebhooksAsaasRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

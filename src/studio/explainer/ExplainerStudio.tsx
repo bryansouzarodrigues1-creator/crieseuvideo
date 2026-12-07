@@ -4,6 +4,7 @@ import {exportEditorialVideo} from './editorialExport';
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { supabase } from '@/integrations/supabase/client';
+import { authorizedFetch } from '../authorizedFetch';
 import { lovable } from '@/integrations/lovable';
 import { generateAi3DWorld } from '../ai3d.functions';
 const InlineAi3DPlayer=lazy(()=>import('../components/InlineAi3DPlayer').then(m=>({default:m.InlineAi3DPlayer})));
@@ -14,6 +15,7 @@ import { listProjects, saveProject, deleteProject, listGallery, addToGallery, re
 import { Button } from '@/components/ui/button';
 import { ExplainerPlan, VISUALS, MOODS, buildFallbackPlan, fitToTrack, totalDuration, sceneAt, sceneStart, sceneDuration, SCENE_LEAD, type Visual, type Mood } from './plan';
 import { LocalVoiceSettings } from '../components/LocalVoiceSettings';
+import { buildEditorialVoiceTrack, preferredNarrationVoice } from './voice';
 import { drawExplainerFrame, drawOverlay } from './render';
 import { inspectEditorialFrames,type EditorialReview } from './editorialReview';
 import { previewEditorialRepair,type RepairPreview } from './editorialRepairPreview';
@@ -40,13 +42,19 @@ const AI3D_EXAMPLE_SCRIPT = 'Um celular aberto em uma bancada não liga porque e
 const VISUAL_LABEL: Record<Visual, string> = { character: 'Personagem', phone_chat: 'Celular (conversa)', profile: 'Perfil / link na bio', laptop: 'Notebook', map_pins: 'Mapa', clock: 'Relógio', scale: 'Balança', eye: 'Olho', chips: 'Etiquetas', city_night: 'Cidade à noite', chart_up: 'Gráfico subindo', money: 'Dinheiro', custom: 'Desenho livre da IA' };
 const MOOD_LABEL: Record<Mood, string> = { happy: 'Feliz', neutral: 'Neutro', sad: 'Triste', worried: 'Preocupado', angry: 'Bravo' };
 
-export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false }: { onOpenEditor: () => void; onOpenVideo: () => void;experimental3D?:boolean }) {
+export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = false, commercial = false, onCreditSpent }: {
+  onOpenEditor: () => void;
+  onOpenVideo: () => void;
+  experimental3D?: boolean;
+  commercial?: boolean;
+  onCreditSpent?: () => void;
+}) {
   const [script, setScript] = useState('');
   const [direction,setDirection]=useState(DEFAULT_DIRECTION);
   const [batch,setBatch]=useState<EditorialBatch|null>(null);
   const partial=!!batch&&batch.plans.length<batch.parts.length;
   const pending=!!batch&&pendingBlock(batch);
-  const locked=!!batch;
+  const locked=!!batch?.plans.length;
   const [revisionNotes,setRevisionNotes]=useState('');
   const generationLock=useRef(false);
   const [, setVaultCount] = useState(0);
@@ -168,7 +176,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
       if(parsed.aspect==='9:16'||parsed.aspect==='16:9')setAspect(parsed.aspect);
       if(parsed.engine==='2d'||parsed.engine==='2.5d'||(experimental3D&&parsed.engine==='3d'))setEngine(parsed.engine);
       setDirection(normalizeDirection(parsed.direction));
-      if(parsed.mode==='creative'||parsed.mode==='gallery')setMode(parsed.mode);
+      if(!commercial&&(parsed.mode==='creative'||parsed.mode==='gallery'))setMode(parsed.mode);
       if(parsed.provider==='auto'||parsed.provider==='gemini'||parsed.provider==='lovable')
         setAi3dProvider(parsed.provider);
     }catch{/* blocked sessionStorage is not a login failure */}
@@ -214,7 +222,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
     if (!genId) return;
     if (rating === 'no' && !why) { setRated('no'); return; }
     setRated('sent');
-    await fetch('/api/ai/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rate', id: genId, rating, reason: why || undefined }) }).catch(() => {});
+    await authorizedFetch('/api/ai/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rate', id: genId, rating, reason: why || undefined }) }).catch(() => {});
   };
 
   useEffect(() => {
@@ -246,7 +254,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
 
   const transcribe = async (blob: Blob, name: string) => {
     const fd = new FormData(); fd.append('file', blob, name);
-    const r = await fetch('/api/ai/transcribe', { method: 'POST', body: fd });
+    const r = await authorizedFetch('/api/ai/transcribe', { method: 'POST', body: fd });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'Falha ao transcrever.');
     return String(d.text || '');
@@ -279,6 +287,32 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
     } catch (e: any) { setNote(e.message || 'Áudio inválido.'); return false; }
   };
   const removeTrack = () => { trackRef.current = null; setTrackName(''); setPlaying(false); setPlan((p) => ({ ...p, track: undefined, scenes: p.scenes.map(({ voice: _v, ...r }) => r) })); };
+  const generateGeminiVoice = async () => {
+    if (!batch?.billingId || !canExportEditorialBatch(batch) || busy || recording !== null) return;
+    unlockAudio();
+    setBusy(true);
+    setPlaying(false);
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) throw new Error('Entre novamente para gerar a narração.');
+      const result = await buildEditorialVoiceTrack({
+        context: ctx(), plan, batch,
+        token: data.session.access_token, userId: data.session.user.id,
+        voice: preferredNarrationVoice(plan.styleResolved || direction.style),
+        onProgress: (index) => setNote(`Narrando cena ${index} de ${plan.scenes.length}…`),
+      });
+      trackRef.current = result.audio;
+      setTrackName('Narração Gemini');
+      setPlan(result.plan);
+      seek(0);
+      setNote('Narração Gemini pronta para ouvir e baixar com o vídeo.');
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Não foi possível preparar a narração.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const saveDrawing = (i: number) => {
     const s = plan.scenes[i]; if (!s.drawing) return;
     addToGallery(s.text.slice(0, 50), s.drawing); setGallery(listGallery()); setNote('Desenho salvo na galeria.');
@@ -460,12 +494,28 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
         return;
       }
       const editorial=engine!=='3d'&&mode==='creative';
-      const work=editorial?(batch?(replacePending?retryEditorialBlock(batch):{...batch,reviewRequired:true}):startReviewedEditorialBatch(text,engine,aspect,direction)):null;
+      const savedBatch = batch && (batch.plans.length || batchMatches(batch,text,engine,aspect,direction)) ? batch : null;
+      let work = editorial
+        ? (savedBatch ? (replacePending ? retryEditorialBlock(savedBatch) : { ...savedBatch, reviewRequired: true })
+          : startReviewedEditorialBatch(text, engine, aspect, direction))
+        : null;
+      const firstPaidRequest = commercial && work && !work.billingId;
+      if (work && firstPaidRequest) {
+        const billingId = crypto.randomUUID();
+        work = { ...work, billingId };
+        const retryable = savedBatch ? { ...savedBatch, billingId } : work;
+        setBatch(retryable);
+        saveProject({ id: projectId, title: plan.title, script: text, direction, batch: retryable, plan, updatedAt: Date.now() });
+      }
       if(work&&!batchMatches(work,text,engine,aspect,direction))throw Error('O roteiro ou a direção mudou. Retome o projeto original ou comece um novo.');
-      const requestText=work?work.parts[work.plans.length]:text;
-      if(work)setNote(`Criando cena ${work.plans.length+1} de ${work.parts.length}…`);
+      const requestText = work ? work.parts[work.plans.length] : text;
+      if (work) setNote(`Criando cena ${work.plans.length+1} de ${work.parts.length}…`);
+      const commercialRequest = commercial && work?.billingId ? {
+        projectId: work.billingId, fullScript: work.script, scene: work.plans.length + 1,
+        aspect: work.aspect, engine: work.engine,
+      } : undefined;
       const requestedDirection=replacePending&&revisionNotes.trim()?{...direction,brief:(direction.brief.slice(0,170)+'\nAjuste desta cena: '+revisionNotes.trim()).slice(0,600)}:direction;
-      const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: requestText, aspect, engine, mode, direction:requestedDirection, continuity:work?batchContinuity(work):undefined, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
+      const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: requestText, aspect, engine, mode, commercial: commercialRequest, direction:requestedDirection, continuity:work?batchContinuity(work):undefined, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Falha ao criar.');
       const accepted=work?acceptEditorialBlock(work,data.plan):null;
@@ -486,11 +536,12 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
       setVaultCount(listVault().length);
       setGenId(null); setRated(null); setReason('');
       if(accepted){
+        if (commercial) onCreditSpent?.();
         saveProject({id:projectId,title:generatedPlan.title,script:text,direction,batch:accepted,plan:generatedPlan,updatedAt:Date.now()});
         setNote(`Cena ${accepted.plans.length} de ${accepted.parts.length} pronta para sua avaliação. Nenhuma próxima cena será criada sem sua aprovação.`);
         return;
       }
-      fetch('/api/ai/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'log', script: text, plan: merged, engine, keywords: detectCues(text).map((c) => c.tag) }) })
+      authorizedFetch('/api/ai/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'log', script: text, plan: merged, engine, keywords: detectCues(text).map((c) => c.tag) }) })
         .then((r) => r.json()).then((d) => d.id && setGenId(d.id)).catch(() => {});
       setNote(`Gemini High dirigiu ${generatedPlan.scenes.length} cenas. Revise a prévia antes de exportar.`);
       setPlaying(true);
@@ -666,7 +717,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
         <div className="production-brand"><Clapperboard /><strong>CrieSeuVideo <span>Studio</span></strong></div>
         <div className="explainer-nav-links">
           <Button variant="ghost" size="sm" disabled={busy} onClick={() => setLibrary(true)}><FolderOpen />Meus projetos</Button>
-          <Button variant="ghost" size="sm" onClick={onOpenEditor}>Editor de cenas</Button>
+          {!commercial && <Button variant="ghost" size="sm" onClick={onOpenEditor}>Editor de cenas</Button>}
           {experimental3D&&<Button variant="ghost" size="sm" onClick={onOpenVideo}><Film />Vídeo por IA</Button>}
           {experimental3D&&<a href="/motor-3d" className="native-3d-nav-link" aria-label="Abrir motor 3D experimental">
             <Box size={17}/> Motor 3D <span>novo</span>
@@ -681,7 +732,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
           <label className="explainer-label" htmlFor="ex-script">Roteiro / narração</label>
           <textarea id="ex-script" className="explainer-textarea" value={script} maxLength={1500} disabled={busy||locked||recording!==null} onChange={(e) => {setScript(e.target.value);setAi3dClip(null);}} rows={9} placeholder="Escreva as falas do seu vídeo." />
           <div className="explainer-row">
-            <Button size="sm" variant={listening === 'rec' ? 'destructive' : 'secondary'} onClick={toggleDictation} disabled={busy||locked||recording!==null||listening === 'busy'}>{listening === 'busy' ? <Loader2 className="animate-spin" /> : listening === 'rec' ? <MicOff /> : <Mic />}{listening === 'rec' ? 'Parar e transcrever' : listening === 'busy' ? 'Transcrevendo…' : 'Ditar roteiro'}</Button>
+            {!commercial && <Button size="sm" variant={listening === 'rec' ? 'destructive' : 'secondary'} onClick={toggleDictation} disabled={busy||locked||recording!==null||listening === 'busy'}>{listening === 'busy' ? <Loader2 className="animate-spin" /> : listening === 'rec' ? <MicOff /> : <Mic />}{listening === 'rec' ? 'Parar e transcrever' : listening === 'busy' ? 'Transcrevendo…' : 'Ditar roteiro'}</Button>}
             <label className="explainer-file-btn"><Upload />{trackName ? 'Trocar áudio' : 'Usar meu áudio'}<input type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void useOwnAudio(f); }} /></label>
             {trackName && <Button size="sm" variant="ghost" onClick={removeTrack} aria-label="Remover áudio"><X />{trackName.slice(0, 18)}</Button>}
           </div>
@@ -776,21 +827,28 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
                 </>}
             </div>
           ) : (<>
-            <p className="explainer-sub">Direção Gemini High, sem substituição automática por Lovable. Entre com Google antes de gerar. A tentativa usa a cota do Gemini.</p>
-            <Button size="sm" variant="outline" disabled={busy||ai3dLoginBusy} onClick={()=>void loginForAi3D()}>Entrar com Google</Button>
-            <p className="explainer-label">Modo de criação</p>
-            <div className="explainer-row">
-              {([['creative', 'Criativo'], ['gallery', 'Minha galeria']] as const).map(([m, l]) => (
-                <Button key={m} size="sm" variant={mode === m ? 'default' : 'secondary'} disabled={busy||locked||recording!==null} onClick={() => setMode(m)} aria-pressed={mode === m}>{l}</Button>
-              ))}
-            </div>
-            <p className="explainer-sub">{mode === 'creative' ? `A IA cria desenhos e cenários próprios para cada cena, sem usar sua galeria.` : `A IA reaproveita seus ${gallery.length} desenhos e os visuais prontos no renderizador clássico.`}</p>
+            {commercial
+              ? <p className="explainer-sub">Use um crédito para criar o vídeo completo e aprove as cenas à medida que ficam prontas.</p>
+              : <>
+                <Button size="sm" variant="outline" disabled={busy||ai3dLoginBusy} onClick={()=>void loginForAi3D()}>Entrar com Google</Button>
+                <p className="explainer-label">Modo de criação</p>
+                <div className="explainer-row">
+                  {([['creative', 'Criativo'], ['gallery', 'Minha galeria']] as const).map(([m, label]) => (
+                    <Button key={m} size="sm" variant={mode === m ? 'default' : 'secondary'} disabled={busy||locked||recording!==null} onClick={() => setMode(m)} aria-pressed={mode === m}>{label}</Button>
+                  ))}
+                </div>
+              </>}
           </>)}
           <div className="explainer-row">
             {(['9:16', '16:9'] as const).map((a) => (
               <Button key={a} variant={aspect === a ? 'default' : 'secondary'} size="sm" disabled={busy||locked||recording!==null} onClick={() => { setAspect(a); setPlan((p) => ({ ...p, aspect: a })); }}>{a === '9:16' ? 'Vertical 9:16' : 'Horizontal 16:9'}</Button>
             ))}
           </div>
+          {commercial && batch?.billingId && canExportEditorialBatch(batch) && (
+            <Button variant="secondary" size="sm" disabled={busy || recording !== null} onClick={() => void generateGeminiVoice()}>
+              <Mic />Gerar narração Gemini
+            </Button>
+          )}
           <LocalVoiceSettings text={script} disabled={busy||recording!==null} onAudio={engine==='3d'&&engine3dMode==='advanced'?undefined:useOwnAudio}/>
           {engine==='3d'&&engine3dMode==='advanced'&&
             <p className="explainer-sub">Depois de gerar a cena, importe seu áudio no player 3D para incluí-lo no MP4.</p>}
@@ -855,10 +913,10 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
               <div className="explainer-empty-preview" role="status" aria-label="Novo projeto sem vídeo gerado">
                 <Clapperboard aria-hidden="true" />
                 <h2>Seu próximo vídeo começa aqui</h2>
-                <p>Escreva o roteiro e escolha 2D ou 3D Toon para gerar uma prévia. Nenhum vídeo antigo será carregado automaticamente.</p>
+                <p>{experimental3D ? 'Escreva o roteiro e escolha um motor para gerar a prévia.' : 'Escreva o roteiro, gere e aprove uma cena por vez.'}</p>
                 <div className="explainer-empty-actions">
                   <Button size="sm" onClick={() => document.getElementById('ex-script')?.focus()}>Escrever roteiro</Button>
-                  <a href="/motor-3d" className="native-3d-nav-link" aria-label="Testar motor 3D">Testar motor 3D</a>
+                  {experimental3D && <a href="/motor-3d" className="native-3d-nav-link">Testar motor 3D</a>}
                   {projects.length > 0 && <Button size="sm" variant="outline" onClick={() => setLibrary(true)}>Meus projetos ({projects.length})</Button>}
                 </div>
               </div>
@@ -875,8 +933,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo,experimental3D=false
               <strong>Revisão visual local</strong>
               <p className="explainer-sub">Analisa três quadros reais por cena, separando cenário, arte e legendas. Não chama IA e não garante qualidade estética.</p>
               <Button size="sm" variant="secondary" disabled={busy||recording!==null} onClick={reviewFrames}>Revisar quadros</Button>
-              <Button size="sm" variant="outline" disabled={busy||locked||recording!==null} onClick={()=>void requestGeminiReview()}>Pedir revisão Gemini da cena atual (experimental)</Button>
-              <p className="explainer-sub">Requer habilitação administrativa; envia três imagens e pode consumir cota. Não é transmissão ao vivo.</p>
+              {!commercial && <Button size="sm" variant="outline" disabled={busy||locked||recording!==null} onClick={()=>void requestGeminiReview()}>Pedir revisão Gemini da cena atual (experimental)</Button>}
               {proposal?.base===plan&&proposal.engine===engine&&<div role="status">
                 <p><strong>Cena {proposal.index+1}:</strong> {proposal.summary}</p>
                 <p>{proposal.edits.length} correções propostas.</p>

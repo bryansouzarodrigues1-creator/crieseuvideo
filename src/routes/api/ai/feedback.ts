@@ -5,6 +5,9 @@ export const Route = createFileRoute("/api/ai/feedback")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const { checkLabAccess } = await import('@/studio/payments/billing.server');
+        const unauthorized = await checkLabAccess(request);
+        if (unauthorized) return unauthorized;
         const body = await request.json().catch(() => ({}));
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         if (body.action === "log") {

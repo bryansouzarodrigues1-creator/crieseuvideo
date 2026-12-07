@@ -96,6 +96,8 @@ export const probeGeminiInference=createServerFn({method:'POST'})
     const key=process.env.GEMINI_API_KEY;
     if(!key)return {model,status:'not_configured',note:'GEMINI_API_KEY ausente no servidor.'};
     const user=context.userId;
+    const { isStudioOperator } = await import('./payments/billing.server');
+    if (!isStudioOperator(user)) return { model, status: 'failed', note: 'Diagnóstico de geração disponível para operadores.' };
     const now=Date.now();
     const probeKey=user+':'+model;
     const last=userProbeTimes.get(probeKey)??0;
