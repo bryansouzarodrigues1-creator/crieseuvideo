@@ -2,6 +2,7 @@ import {actorHandPoint} from './editorialActor';
 import {normalizeContactShadow,type ContactShadow} from './editorialMaterials';
 import {normalizeShapeMotion,sampleShapeMotion,type ShapeMotionKey} from './shapeMotion';
 import type {Shape} from './drawing';
+import {shapeBox} from './layout';
 export interface GroupSupport {anchorX:number;anchorY:number;surfaceY:number}
 export interface GroupAttachment {target:string;start:number;end:number;anchorX:number;anchorY:number;targetX:number;targetY:number}
 export interface ActorGrip {actor:string;hand:'left'|'right';start:number;end:number;anchorX:number;anchorY:number}
@@ -29,14 +30,24 @@ export function normalizeGroupSupport(raw:unknown):GroupSupport|undefined{
  return {anchorX:s.anchorX,anchorY:s.anchorY,surfaceY:s.surfaceY};
 }
 export function validGroupId(v:unknown):v is string{return typeof v==='string'&&/^[a-z][a-z0-9_-]{0,31}$/.test(v);}
-export function normalizeGroups(raw:unknown):EditorialGroup[]{
+export function normalizeGroups(raw:unknown, shapesForPivot?: readonly Shape[]):EditorialGroup[]{
  if(!Array.isArray(raw))return [];
  const result:EditorialGroup[]=[];
  for(const value of raw.slice(0,12)){
   if(!value||typeof value!=='object')continue;
   const g=value as Record<string,unknown>;
   if(!validGroupId(g.id)||result.some(x=>x.id===g.id))continue;
-  if(typeof g.x!=='number'||typeof g.y!=='number'||!Number.isFinite(g.x)||!Number.isFinite(g.y))continue;
+  let {x,y}=g;
+  // Simple groups can use the centre of their pieces as a shared pivot.
+  // Contact and attachment groups still require explicit authored anchors.
+  if(shapesForPivot&&(x===undefined||y===undefined)&&g.support===undefined&&g.attachment===undefined&&g.grip===undefined){
+   const boxes=shapesForPivot.filter(shape=>shape.group===g.id).map(shapeBox);
+   if(boxes.length){
+    if(x===undefined)x=(Math.min(...boxes.map(box=>box.x0))+Math.max(...boxes.map(box=>box.x1)))/2;
+    if(y===undefined)y=(Math.min(...boxes.map(box=>box.y0))+Math.max(...boxes.map(box=>box.y1)))/2;
+   }
+  }
+  if(typeof x!=='number'||typeof y!=='number'||!Number.isFinite(x)||!Number.isFinite(y))continue;
   const motion=normalizeShapeMotion(g.motion);
   if(!motion)continue;
   const support=normalizeGroupSupport(g.support);
@@ -46,7 +57,7 @@ export function normalizeGroups(raw:unknown):EditorialGroup[]{
   const grip=normalizeActorGrip(g.grip);
   if(g.grip!==undefined&&!grip)continue;
   const shadow=normalizeContactShadow(g.shadow);
-  result.push({id:g.id,x:Math.max(-560,Math.min(560,g.x)),y:Math.max(-560,Math.min(560,g.y)),motion,...(support?{support}:{}),...(attachment?{attachment}:{}),...(support&&shadow?{shadow}:{}),...(grip?{grip}:{})});
+  result.push({id:g.id,x:Math.max(-560,Math.min(560,x)),y:Math.max(-560,Math.min(560,y)),motion,...(support?{support}:{}),...(attachment?{attachment}:{}),...(support&&shadow?{shadow}:{}),...(grip?{grip}:{})});
  }
  return result;
 }

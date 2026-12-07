@@ -143,6 +143,21 @@ describe('automatic 2D direction through the customer route', () => {
     expect(director).toHaveBeenCalledTimes(1);
   });
 
+  it('uses the centre of the drawn pieces if an ordinary motion group omits its pivot', async () => {
+    const groupedAction = {
+      ...largeAction,
+      groups: [{ id: 'object', motion: [{ time: 0, opacity: 0 }, { time: 2.8, opacity: 1 }] }],
+      drawing: [
+        ...scene(script).drawing,
+        { type: 'rect', x: 40, y: 60, w: 110, h: 75, color: '#F6A632', group: 'object' },
+        { type: 'circle', x: 95, y: 35, r: 20, color: '#FBE1C0', group: 'object' },
+      ],
+    };
+    const res = await directEditorialPlan(body, script, '9:16', false, async () => answer({ scenes: [groupedAction] }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).plan.scenes[0].groups[0]).toMatchObject({ id: 'object', x: 50, y: 56.25 });
+  });
+
   it('requires distinct camera cuts and preserves literal narration with the moving subject', async () => {
     const invalid = { ...largeAction, cameraCuts: [cameraCuts[0], { ...cameraCuts[0], time: 2.3 }] };
     const rejected = await directEditorialPlan(body, script, '9:16', false, async () => answer({ scenes: [invalid] }));
