@@ -8,6 +8,9 @@ export const Route = createFileRoute("/api/ai/transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const { checkLabAccess } = await import('@/studio/payments/billing.server');
+        const unauthorized = await checkLabAccess(request);
+        if (unauthorized) return unauthorized;
         const key = process.env.LOVABLE_API_KEY;
         if (!key) return Response.json({ error: "Transcrição indisponível no momento." }, { status: 503 });
         const form = await request.formData().catch(() => null);

@@ -13,7 +13,11 @@ import { ExplainerStudio } from './explainer/ExplainerStudio';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 
-export default function App({experimental3D=false}:{experimental3D?:boolean}) {
+export default function App({ experimental3D = false, commercial = false, onCreditSpent }: {
+  experimental3D?: boolean;
+  commercial?: boolean;
+  onCreditSpent?: () => void;
+}) {
   const [workspace, setWorkspace] = useState<'explainer' | 'production' | 'editor'>('explainer');
   const [currentPresetKey, setCurrentPresetKey] = useState<string>('ww2_brazilian_soldier_feb');
   const [project, setProject] = useState<StickmanProject>(
@@ -182,7 +186,7 @@ export default function App({experimental3D=false}:{experimental3D?:boolean}) {
       ? project.scenes[audioModalSceneIdx]
       : null;
 
-  if (workspace === 'explainer') return <ExplainerStudio experimental3D={experimental3D} onOpenEditor={() => setWorkspace('editor')} onOpenVideo={() => setWorkspace('production')} />;
+  if (workspace === 'explainer') return <ExplainerStudio experimental3D={experimental3D} commercial={commercial} onCreditSpent={onCreditSpent} onOpenEditor={() => setWorkspace('editor')} onOpenVideo={() => setWorkspace('production')} />;
   if (workspace === 'production') return (<><div className="editor-workspace-return"><Button variant="ghost" size="sm" onClick={() => setWorkspace('explainer')}><ArrowLeft />Animação 2D</Button></div><ProductionWorkspace onOpenEditor={() => setWorkspace('editor')} /></>);
 
   return (

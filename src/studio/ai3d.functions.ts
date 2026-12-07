@@ -23,6 +23,8 @@ export const generateAi3DWorld=createServerFn({method:'POST'})
   .inputValidator(data=>input.parse(data))
   .handler(async ({data,context})=>{
     const userId=context.userId;
+    const { isStudioOperator } = await import('./payments/billing.server');
+    if (!isStudioOperator(userId)) throw new Error('Geração 3D disponível no laboratório para operadores.');
     const now=Date.now();
     if(inFlight.has(userId))throw new Error('Uma cena sua já está sendo planejada.');
     const last=lastRequest.get(userId)||0;

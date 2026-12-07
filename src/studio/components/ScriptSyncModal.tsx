@@ -1,3 +1,4 @@
+import { authorizedFetch } from '../authorizedFetch';
 import React, { useState, useRef } from 'react';
 import {
   X,
@@ -132,7 +133,7 @@ export const ScriptSyncModal: React.FC<ScriptSyncModalProps> = ({
     setAiError(null);
 
     try {
-      const res = await fetch('/api/ai/script-to-full-video', {
+      const res = await authorizedFetch('/api/ai/script-to-full-video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

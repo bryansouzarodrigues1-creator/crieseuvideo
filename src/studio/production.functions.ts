@@ -10,6 +10,8 @@ export const listProductions = createServerFn({ method: 'GET' }).middleware([req
 });
 
 export const createProduction = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((data) => productionSchema.parse(data)).handler(async ({ data, context }) => {
+  const { isStudioOperator } = await import('./payments/billing.server');
+  if (!isStudioOperator(context.userId)) return { error: 'Produção experimental indisponível.', status: 403 };
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { videoGateway, recordGatewayFailure, GatewayFailure } = await import('./server/video.server');
   const { data: paused } = await supabaseAdmin.from('studio_ai_state').select('*').eq('id', 'video').maybeSingle();

@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
 import { Button } from '@/components/ui/button';
 import { Clapperboard, ArrowLeft } from 'lucide-react';
+import { AccountStudio } from '@/studio/payments/AccountStudio';
 
 const StudioApp = lazy(() => import('@/studio/App'));
 
@@ -24,21 +25,19 @@ export const Route = createFileRoute('/estudio')({
 });
 
 function StudioAccess() {
-  const [status, setStatus] = useState<'loading'|'guest'|'authenticated'>('loading');
+  const [account, setAccount] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let mounted = true;
     supabase.auth.getUser().then(({ data, error: authError }) => {
-      if (!mounted) return;
-      if (authError && !data.user) setStatus('guest');
-      else setStatus(data.user ? 'authenticated' : 'guest');
+      if (mounted) setAccount(authError ? null : data.user?.id ?? null);
     }).catch(() => {
-      if (mounted) setStatus('guest');
+      if (mounted) setAccount(null);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) setStatus(session?.user ? 'authenticated' : 'guest');
+      if (mounted) setAccount(session?.user.id ?? null);
     });
     return () => { mounted = false; listener.subscription.unsubscribe(); };
   }, []);
@@ -56,10 +55,10 @@ function StudioAccess() {
     } finally { setBusy(false); }
   };
 
-  if (status === 'authenticated') {
+  if (account) {
     return <ClientOnly fallback={<div className="studio-loading">Carregando…</div>}>
       <Suspense fallback={<div className="studio-loading">Abrindo estúdio…</div>}>
-        <StudioApp />
+        <AccountStudio key={account} StudioApp={StudioApp} />
       </Suspense>
     </ClientOnly>;
   }
@@ -70,11 +69,11 @@ function StudioAccess() {
       <div className="flex items-center gap-3 text-primary"><Clapperboard size={28}/><strong className="text-xl">CrieSeuVideo</strong></div>
       <h1 className="text-3xl font-bold">Entre no seu estúdio.</h1>
       <p className="text-muted-foreground">Sua conta, seus roteiros, suas próximas cenas.</p>
-      {status==='loading'
+      {account === undefined
        ? <p role="status">Verificando sua conta…</p>
        : <Button onClick={login} disabled={busy} type="button" className="w-full">{busy?'Abrindo Google…':'Entrar com Google'}</Button>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <p className="text-xs text-muted-foreground">O acesso não inclui créditos de geração. O estúdio permanece em validação.</p>
+      <p className="text-xs text-muted-foreground">Entre para consultar seus créditos e acessar o estúdio.</p>
     </section>
   </main>;
 }
