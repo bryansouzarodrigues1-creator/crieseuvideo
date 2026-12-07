@@ -1,0 +1,608 @@
+{
+  "title": "Condensacao no Copo de Gelo",
+  "aspect": "9:16",
+  "scenes": [
+    {
+      "text": "O copo com gelo fica molhado porque o vapor do ar esfria e vira gotinhas no vidro.",
+      "visual": "custom",
+      "drawing": [
+        {
+          "type": "poly",
+          "x": 0,
+          "y": 0,
+          "w": 120,
+          "h": 120,
+          "r": 60,
+          "points": [
+            [
+              -90,
+              -120
+            ],
+            [
+              90,
+              -120
+            ],
+            [
+              65,
+              210
+            ],
+            [
+              -65,
+              210
+            ]
+          ],
+          "color": "#38bdf8",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "material": {
+            "kind": "linear",
+            "light": "#e0f2fe",
+            "dark": "#0284c7",
+            "angle": 45
+          },
+          "texture": {
+            "kind": "water",
+            "seed": 1,
+            "scale": 1,
+            "opacity": 0.1
+          },
+          "strokeWidth": 3,
+          "depth": "middle"
+        },
+        {
+          "type": "poly",
+          "x": 0,
+          "y": 0,
+          "w": 120,
+          "h": 120,
+          "r": 60,
+          "points": [
+            [
+              -45,
+              40
+            ],
+            [
+              5,
+              20
+            ],
+            [
+              45,
+              50
+            ],
+            [
+              5,
+              75
+            ]
+          ],
+          "color": "#93c5fd",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "texture": {
+            "kind": "concrete",
+            "seed": 2,
+            "scale": 0.5,
+            "opacity": 0.2
+          },
+          "strokeWidth": 0,
+          "depth": "middle"
+        },
+        {
+          "type": "poly",
+          "x": 0,
+          "y": 0,
+          "w": 120,
+          "h": 120,
+          "r": 60,
+          "points": [
+            [
+              -15,
+              90
+            ],
+            [
+              35,
+              70
+            ],
+            [
+              65,
+              110
+            ],
+            [
+              15,
+              130
+            ]
+          ],
+          "color": "#bfdbfe",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "texture": {
+            "kind": "concrete",
+            "seed": 3,
+            "scale": 0.5,
+            "opacity": 0.2
+          },
+          "strokeWidth": 0,
+          "depth": "middle"
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": -120,
+          "w": 180,
+          "h": 26,
+          "r": 60,
+          "color": "#ffffff",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 2,
+          "depth": "middle"
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": 210,
+          "w": 130,
+          "h": 18,
+          "r": 60,
+          "color": "#38bdf8",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 0,
+          "depth": "middle"
+        },
+        {
+          "type": "circle",
+          "x": -150,
+          "y": 0,
+          "w": 120,
+          "h": 120,
+          "r": 16,
+          "color": "#e0f2fe",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 0,
+          "motion": [
+            {
+              "time": 0,
+              "dx": -40,
+              "dy": -20,
+              "rotation": 0,
+              "scale": 0.8,
+              "opacity": 0.1,
+              "ease": "smooth"
+            },
+            {
+              "time": 1.5,
+              "dx": -10,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 1.1,
+              "opacity": 0.6,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.5,
+              "dx": 20,
+              "dy": 10,
+              "rotation": 0,
+              "scale": 0.4,
+              "opacity": 0,
+              "ease": "smooth"
+            }
+          ],
+          "depth": "middle"
+        },
+        {
+          "type": "circle",
+          "x": 150,
+          "y": 40,
+          "w": 120,
+          "h": 120,
+          "r": 20,
+          "color": "#bae6fd",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 0,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 40,
+              "dy": -10,
+              "rotation": 0,
+              "scale": 0.8,
+              "opacity": 0.1,
+              "ease": "smooth"
+            },
+            {
+              "time": 1.5,
+              "dx": 10,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 1.1,
+              "opacity": 0.6,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.5,
+              "dx": -20,
+              "dy": 10,
+              "rotation": 0,
+              "scale": 0.4,
+              "opacity": 0,
+              "ease": "smooth"
+            }
+          ],
+          "depth": "middle"
+        },
+        {
+          "type": "circle",
+          "x": -110,
+          "y": -60,
+          "w": 120,
+          "h": 120,
+          "r": 12,
+          "color": "#ffffff",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 0,
+          "motion": [
+            {
+              "time": 0,
+              "dx": -30,
+              "dy": -30,
+              "rotation": 0,
+              "scale": 0.8,
+              "opacity": 0.1,
+              "ease": "smooth"
+            },
+            {
+              "time": 1.8,
+              "dx": 0,
+              "dy": 10,
+              "rotation": 0,
+              "scale": 1.2,
+              "opacity": 0.7,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.8,
+              "dx": 20,
+              "dy": 20,
+              "rotation": 0,
+              "scale": 0.3,
+              "opacity": 0,
+              "ease": "smooth"
+            }
+          ],
+          "depth": "middle"
+        },
+        {
+          "type": "ellipse",
+          "x": -75,
+          "y": -30,
+          "w": 10,
+          "h": 14,
+          "r": 60,
+          "color": "#7dd3fc",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 1,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.05,
+              "opacity": 0,
+              "ease": "smooth"
+            },
+            {
+              "time": 1.5,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.4,
+              "opacity": 0.4,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.5,
+              "dx": 0,
+              "dy": 5,
+              "rotation": 0,
+              "scale": 1,
+              "opacity": 0.9,
+              "ease": "smooth"
+            },
+            {
+              "time": 4,
+              "dx": 0,
+              "dy": 35,
+              "rotation": 0,
+              "scale": 1.1,
+              "opacity": 1,
+              "ease": "smooth"
+            }
+          ],
+          "depth": "middle"
+        },
+        {
+          "type": "ellipse",
+          "x": 40,
+          "y": 20,
+          "w": 12,
+          "h": 16,
+          "r": 60,
+          "color": "#e0f2fe",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 1,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.05,
+              "opacity": 0,
+              "ease": "smooth"
+            },
+            {
+              "time": 1.8,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.3,
+              "opacity": 0.3,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.8,
+              "dx": 0,
+              "dy": 8,
+              "rotation": 0,
+              "scale": 1,
+              "opacity": 0.95,
+              "ease": "smooth"
+            },
+            {
+              "time": 4,
+              "dx": 0,
+              "dy": 45,
+              "rotation": 0,
+              "scale": 1.2,
+              "opacity": 1,
+              "ease": "smooth"
+            }
+          ],
+          "depth": "middle"
+        },
+        {
+          "type": "ellipse",
+          "x": -55,
+          "y": 70,
+          "w": 8,
+          "h": 10,
+          "r": 60,
+          "color": "#bae6fd",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 1,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.05,
+              "opacity": 0,
+              "ease": "smooth"
+            },
+            {
+              "time": 2,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.3,
+              "opacity": 0.3,
+              "ease": "smooth"
+            },
+            {
+              "time": 3,
+              "dx": 0,
+              "dy": 4,
+              "rotation": 0,
+              "scale": 1,
+              "opacity": 0.9,
+              "ease": "smooth"
+            },
+            {
+              "time": 4,
+              "dx": 0,
+              "dy": 25,
+              "rotation": 0,
+              "scale": 1.1,
+              "opacity": 1,
+              "ease": "smooth"
+            }
+          ],
+          "depth": "middle"
+        },
+        {
+          "type": "ellipse",
+          "x": 60,
+          "y": -50,
+          "w": 9,
+          "h": 12,
+          "r": 60,
+          "color": "#7dd3fc",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 1,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.05,
+              "opacity": 0,
+              "ease": "smooth"
+            },
+            {
+              "time": 1.3,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.3,
+              "opacity": 0.2,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.3,
+              "dx": 0,
+              "dy": 6,
+              "rotation": 0,
+              "scale": 1,
+              "opacity": 0.9,
+              "ease": "smooth"
+            },
+            {
+              "time": 4,
+              "dx": 0,
+              "dy": 30,
+              "rotation": 0,
+              "scale": 1.1,
+              "opacity": 1,
+              "ease": "smooth"
+            }
+          ],
+          "depth": "middle"
+        },
+        {
+          "type": "ellipse",
+          "x": -10,
+          "y": 110,
+          "w": 14,
+          "h": 18,
+          "r": 60,
+          "color": "#38bdf8",
+          "rot": 0,
+          "size": 1,
+          "anim": "pop",
+          "delay": 0,
+          "strokeWidth": 1,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.05,
+              "opacity": 0,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.2,
+              "dx": 0,
+              "dy": 0,
+              "rotation": 0,
+              "scale": 0.3,
+              "opacity": 0.3,
+              "ease": "smooth"
+            },
+            {
+              "time": 3.2,
+              "dx": 0,
+              "dy": 10,
+              "rotation": 0,
+              "scale": 1,
+              "opacity": 0.95,
+              "ease": "smooth"
+            },
+            {
+              "time": 4,
+              "dx": 0,
+              "dy": 50,
+              "rotation": 0,
+              "scale": 1.3,
+              "opacity": 1,
+              "ease": "smooth"
+            }
+          ],
+          "depth": "middle"
+        }
+      ],
+      "mood": "neutral",
+      "palette": "teal",
+      "camera": "push_in",
+      "composition": "authored",
+      "actionDuration": 4,
+      "groups": [],
+      "backdrop": {
+        "top": "#0f172a",
+        "bottom": "#1e293b",
+        "elements": [
+          {
+            "type": "poly",
+            "x": 500,
+            "y": 500,
+            "w": 100,
+            "h": 100,
+            "color": "#0f172a",
+            "points": [
+              [
+                0,
+                220
+              ],
+              [
+                420,
+                220
+              ],
+              [
+                420,
+                430
+              ],
+              [
+                0,
+                430
+              ]
+            ]
+          }
+        ]
+      },
+      "highlight": []
+    }
+  ],
+  "engine": "2d",
+  "direction": {
+    "style": "auto",
+    "brief": ""
+  },
+  "styleResolved": "science",
+  "styleSummary": "Animação científica 2D demonstrando a condensação do vapor de ar na superfície fria do copo com gelo, formando gotinhas de água em tempo real."
+}
