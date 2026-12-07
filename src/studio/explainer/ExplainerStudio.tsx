@@ -544,7 +544,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
         projectId: work.billingId, fullScript: work.script, scene: work.plans.length + 1,
         aspect: work.aspect, engine: work.engine,
       } : undefined;
-      const frameIssue = commercial && replacePending && engine==='2d'
+      const frameIssue = replacePending && shouldCheckPendingScene
         ? firstBlockingEditorialIssue(currentReview ?? inspectEditorialFrames({...plan,engine}),plan.scenes.length)
         : undefined;
       const adjustment = frameIssue?.message ?? revisionNotes.trim();
@@ -563,10 +563,10 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
       const firstNewScene=work?work.plans.reduce((n,p)=>n+p.scenes.length,0):0;
       seek(sceneStart(generatedPlan,firstNewScene)+0.05);
       let blockingIssue: string | undefined;
-      try{
+      if(engine!=='3d')try{
         const report=inspectEditorialFrames({...generatedPlan,engine});
         setReview({plan:generatedPlan,engine,report});
-        if(commercial&&engine==='2d'&&generatedPlan.scenes.at(-1)?.cameraCuts){
+        if(commercialAuto2D&&generatedPlan.scenes.at(-1)?.cameraCuts){
           blockingIssue=firstBlockingEditorialIssue(report,generatedPlan.scenes.length)?.message;
         }
       }catch{setReview(null);}
@@ -613,7 +613,8 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
   };
   const jumpTo = (i: number) => seek(sceneStart(plan, i) + 0.6);
   const currentReview=review?.plan===plan&&review.engine===engine?review.report:null;
-  const shouldCheckPendingScene=commercial&&engine==='2d'&&pending&&!!plan.scenes.at(-1)?.cameraCuts;
+  const commercialAuto2D=commercial&&engine==='2d';
+  const shouldCheckPendingScene=commercialAuto2D&&pending&&!!plan.scenes.at(-1)?.cameraCuts;
   const pendingSceneIssue=shouldCheckPendingScene&&currentReview
     ? firstBlockingEditorialIssue(currentReview,plan.scenes.length)
     : undefined;
@@ -921,11 +922,11 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
             </ol>
             {pending&&<>
               <Button disabled={busy||recording!==null||!!pendingSceneIssue} onClick={approveCurrentBlock}><ThumbsUp/>Aprovar cena {approvedBlocks(batch)+1}</Button>
-              {!commercial&&<>
+              {!commercialAuto2D&&<>
                 <label className="explainer-label block" htmlFor="ex-revision">O que precisa melhorar?</label>
                 <textarea id="ex-revision" className="explainer-textarea" rows={2} maxLength={400} disabled={busy||recording!==null} value={revisionNotes} onChange={e=>setRevisionNotes(e.target.value)} placeholder="Ex.: a roda precisa ficar na mão do mecânico."/>
               </>}
-              <Button variant="outline" disabled={busy||recording!==null||approvedBlocks(batch)!==batch.plans.length-1} onClick={()=>void generate(script,true)}><Wand2/>{commercial?'Refazer esta cena':'Refazer somente esta cena'}</Button>
+              <Button variant="outline" disabled={busy||recording!==null||approvedBlocks(batch)!==batch.plans.length-1} onClick={()=>void generate(script,true)}><Wand2/>{commercialAuto2D?'Refazer esta cena':'Refazer somente esta cena'}</Button>
             </>}
           </section>}
           <Button className="explainer-generate" onClick={() => generate()}
