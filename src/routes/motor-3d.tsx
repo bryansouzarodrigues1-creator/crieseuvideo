@@ -9,6 +9,10 @@ export const Route = createFileRoute('/motor-3d')({
     meta: [
       { title: 'Motor 3D experimental — CrieSeuVideo' },
       { name: 'description', content: 'Laboratório do motor de animação SceneProgram3D no site oficial CrieSeuVideo.' },
+      { property: 'og:title', content: 'CrieSeuVideo — Motor 3D experimental' },
+      { property: 'og:description', content: 'Explore cenas e movimentos no laboratório de animação 3D do CrieSeuVideo.' },
+      { property: 'og:type', content: 'website' },
+      { name: 'twitter:card', content: 'summary' },
     ],
   }),
   component: () => (

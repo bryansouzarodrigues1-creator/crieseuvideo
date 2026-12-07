@@ -20,6 +20,9 @@ export const Route = createFileRoute("/api/ai/script-to-full-video")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const { checkLabAccess } = await import('@/studio/payments/billing.server');
+        const unauthorized = await checkLabAccess(request);
+        if (unauthorized) return unauthorized;
         const body = await request.json().catch(() => ({}));
         const script = String(body.script ?? "").slice(0, 20000);
         const safeAspectRatio = body.aspectRatio === "9:16" ? "9:16" : "16:9";

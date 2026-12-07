@@ -26,3 +26,14 @@ Revisão completa da coreografia do motor antigo continua fora desta etapa; víd
 - [x] Personagem com braços, respiração, piscadas, olhar e boca falando; transições de câmera entre cenas.
 - [x] Novos desenhos grátis: gráfico subindo e dinheiro.
 - [ ] Baixar vídeo com voz no aparelho do usuário: não testável no navegador de teste.
+
+## Preparação comercial — criação com revisão por etapas
+- [x] Exigir aprovação explícita antes de gerar a próxima etapa e exportar o vídeo completo.
+- [x] Permitir refazer somente a etapa pendente, preservando etapas aprovadas.
+- [x] Salvar aprovações e permitir reprodução de projetos incompletos.
+- [x] Verificar fluxo, exportação local e telas sem chamadas reais de IA: 2D/2.5D autenticados, aprovação persistida, refação com falha sem perda de cenas, áudio local de 8 s exportado em WebM; 23 testes passaram.
+- [ ] Validar geração real e voz com o proprietário antes de declarar liberação comercial (aguarda autorização específica de consumo).
+- [ ] Aprovar a qualidade artística com roteiro real e confirmar MP4 com voz no aparelho de destino (aguarda teste autorizado e aparelho do proprietário; navegador de teste usou WebM).
+- [x] Teste real autorizado (05/12): 1 chamada Gemini, 33 s; o plano foi recusado por um grupo de uma peça só. Regra afrouxada (grupos de uma peça aceitos, vazios descartados), sem nova chamada.
+- [x] Repetição real autorizada (05/12): 1 chamada Gemini 3.6 Flash high, 84 s, 9.526 tokens; 3 cenas aceitas, falas literais, 25 objetos, 100% com movimento.
+- [ ] Voz em nuvem: desligada no código até existir cobrança/cota por usuário; hoje a voz é a prévia local ou áudio importado. Aguarda decisão do proprietário.

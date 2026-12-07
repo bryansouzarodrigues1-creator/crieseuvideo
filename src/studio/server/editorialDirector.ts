@@ -5,7 +5,7 @@ import {directionPrompt,normalizeDirection,EDITORIAL_STYLES} from '@/studio/expl
 import { ACTOR_GUIDE, GRIP_GUIDE, actorContinuity } from "@/studio/explainer/editorialActor";
 import { TEXTURE_GUIDE } from "@/studio/explainer/editorialTextures";
 import { MATERIAL_GUIDE } from "@/studio/explainer/editorialMaterials";
-import { GROUP_GUIDE, SUPPORT_GUIDE, ATTACHMENT_GUIDE, normalizeGroups, groupIssues } from "@/studio/explainer/editorialGroups";
+import { GROUP_GUIDE, SUPPORT_GUIDE, ATTACHMENT_GUIDE, normalizeGroups, groupIssues, pruneEmptyGroups } from "@/studio/explainer/editorialGroups";
 import { BACKDROP_GUIDE, normalizeBackdrop } from "@/studio/explainer/editorialBackdrop";
 import { askGeminiForEditorial, parseJson } from "@/studio/server/ai";
 import { DRAWING_GUIDE, normalizeDrawing } from "@/studio/explainer/drawing";
@@ -25,7 +25,7 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
     : [];
   const refs=gallery.map(g=>({id:g.id.slice(0,80),name:g.name.slice(0,100)}));
   const continuity=body.continuity&&typeof body.continuity==='object'?JSON.stringify(body.continuity).slice(0,3500):'';
-  const singleScene=creative&&depth&&!!body.continuity&&typeof body.continuity==='object'&&(body.continuity as Record<string,unknown>).sceneMode==='single';
+  const singleScene=creative&&!!body.continuity&&typeof body.continuity==='object'&&(body.continuity as Record<string,unknown>).sceneMode==='single';
   const prompt=creative?focusedEditorialPrompt(script,aspect,depth,body.direction,continuity,singleScene):[
     "Você é diretor de animação editorial brasileira, profissional, com foco em clareza e retenção.",
     directionPrompt(body.direction),
@@ -74,7 +74,7 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
       const originals=shapes?.filter(s=>['rect','ellipse','circle','poly','line'].includes(s.type)).length??0;
       if(scene.visual!=='custom'||originals<2||!backdrop||scene.gallery!==undefined)
         return Response.json({error:'A direção autoral precisa de desenho e cenário próprios em cada cena. Nenhum modelo pronto foi usado como substituto.',code:'invalid_original_art'},{status:502});
-      const groups=normalizeGroups(scene.groups);
+      const groups=pruneEmptyGroups(shapes??[],normalizeGroups(scene.groups));scene.groups=groups;
       if(singleScene){
         const exceeds=(m:readonly {time:number}[]|undefined)=>m?.some(k=>k.time>4);
         if(shapes?.some(s=>s.delay>4||exceeds(s.motion))||groups.some(g=>exceeds(g.motion)||(g.attachment?.end??0)>4||(g.grip?.end??0)>4))return Response.json({error:'Movimento fora do relógio da cena (0–4).',code:'invalid_action_clock'},{status:502});

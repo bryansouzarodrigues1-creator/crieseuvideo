@@ -12,37 +12,50 @@ import {isShort2DScript} from "@/studio/explainer/editorialShort2D";
 import {editorialBetaEligible,runEditorialBeta} from "@/studio/server/editorialBetaQuota";
 
 const active = new Set<string>();
-const nextAllowed = new Map<string, number>();
+const betaNextAllowed = new Map<string, number>();
 
 export const Route = createFileRoute("/api/ai/explainer-plan")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
-        if (!token) return Response.json({error:"Entre na sua conta para gerar a animação."},{status:401});
-        const {supabaseAdmin} = await import("@/integrations/supabase/client.server");
-        const {data,error} = await supabaseAdmin.auth.getUser(token);
-        if(error || !data.user) return Response.json({error:"Sessão inválida. Entre novamente."},{status:401});
+        const { authenticatedUser, commercialScene, runPaidEditorialAttempt, isStudioOperator } = await import('@/studio/payments/billing.server');
+        const user = await authenticatedUser(request);
+        if (!user) return Response.json({ error: 'Entre na sua conta para gerar a animação.' }, { status: 401 });
         const rawBody=await request.text();
         if(rawBody.length>1000000)return Response.json({error:"Pedido muito grande."},{status:413});
         const body = parseJson(rawBody);
         const reviewing=body?.action==="review";
-        if(reviewing&&process.env.ENABLE_GEMINI_EDITORIAL_REVIEW!=="true")return Response.json({error:"Revisão Gemini ainda desativada. A revisão local continua disponível."},{status:403});
+        if(reviewing&&(!isStudioOperator(user.id)||process.env.ENABLE_GEMINI_EDITORIAL_REVIEW!=="true"))return Response.json({error:"Revisão Gemini ainda desativada. A revisão local continua disponível."},{status:403});
         const script = typeof body?.script === "string" ? body.script.trim() : "";
         if(script.length < 4 || script.length > 1500)
           return Response.json({error:"Use de 4 a 1500 caracteres por sequência editorial."},{status:400});
-        // Closed beta: no public generation, no paid fallback, no long multi-call modes.
-        const userId=data.user.id, now=Date.now();
-        if(!editorialBetaEligible(userId,process.env.ENABLE_EDITORIAL_BETA,process.env.EDITORIAL_BETA_USER_IDS))
-          return Response.json({error:"Geração 2D em homologação privada. Seu roteiro foi preservado."},{status:403});
-        if(reviewing||body?.engine!=="2d"||body?.mode!=="creative"||body?.continuity?.sceneMode!=="short2d"||!isShort2DScript(script))
-          return Response.json({error:"Nesta homologação, use exclusivamente 2D rápido (até 60 palavras e 450 caracteres). Nenhuma IA foi chamada."},{status:400});
-        if(active.has(userId) || (nextAllowed.get(userId)??0)>now)
-          return Response.json({error:"Uma direção já está em andamento ou em intervalo de segurança."},{status:429});
-        for(const [id, until] of nextAllowed) if(until<=now&&!active.has(id)) nextAllowed.delete(id);
-        if(active.size>=3 || nextAllowed.size>=2000)
-          return Response.json({error:"O diretor está ocupado."},{status:429});
-        active.add(userId);nextAllowed.set(userId,now+60000);
+        const userId = user.id;
+        const now = Date.now();
+        const beta = !reviewing && !body?.commercial && body?.continuity?.sceneMode === 'short2d';
+        const paidScene = reviewing ? null : commercialScene(body?.commercial, script);
+        if (beta) {
+          if (!editorialBetaEligible(userId, process.env.ENABLE_EDITORIAL_BETA, process.env.EDITORIAL_BETA_USER_IDS)) {
+            return Response.json({ error: 'O modo 2D rápido está em homologação privada.' }, { status: 403 });
+          }
+          if (body.engine !== '2d' || body.mode !== 'creative' || !isShort2DScript(script)) {
+            return Response.json({ error: 'Use 2D rápido com até 60 palavras e 450 caracteres.' }, { status: 400 });
+          }
+          if ((betaNextAllowed.get(userId) ?? 0) > now) {
+            return Response.json({ error: 'Aguarde um minuto entre tentativas do modo 2D rápido.' }, { status: 429 });
+          }
+          for (const [id, until] of betaNextAllowed) if (until <= now && !active.has(id)) betaNextAllowed.delete(id);
+          if (betaNextAllowed.size >= 2000) return Response.json({ error: 'O diretor está ocupado.' }, { status: 429 });
+        } else if (!reviewing && !paidScene && (body?.commercial || !isStudioOperator(userId))) {
+          return Response.json({ error: 'Faça a criação pelo estúdio, com um crédito de vídeo.' }, { status: 402 });
+        }
+        if (paidScene && (paidScene.engine !== body.engine || paidScene.aspect !== body.aspect)) {
+          return Response.json({ error: 'Motor ou formato inválido para este projeto.' }, { status: 400 });
+        }
+        if (active.has(userId) || active.size >= 3) {
+          return Response.json({ error: 'Já há direção em andamento. Tente novamente em instantes.' }, { status: 429 });
+        }
+        if (beta) betaNextAllowed.set(userId, now + 60000);
+        active.add(userId);
         try {
           const aspect=body.aspect==="16:9"?"16:9":"9:16";
           const depth=body.engine==="2.5d";
@@ -78,20 +91,30 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
             try{applySceneEdits(scene,raw.edits);}catch{return Response.json({error:'Gemini propôs alteração fora das regras do motor.'},{status:502});}
             return Response.json({summary:raw.summary.slice(0,600),edits:raw.edits,provider:'gemini'});
           }
-          return await runEditorialBeta({
-            async claim(id,token,kind){
-              const {error}=await supabaseAdmin.from('studio_ai_state').insert({id,kind,message:token,status_code:202});
-              return !error?'claimed':error.code==='23505'?'exists':'unavailable';
-            },
-            async release(id,token){
-              const {error}=await supabaseAdmin.from('studio_ai_state').delete().eq('id',id).eq('kind','editorial_beta_reserved').eq('message',token);
-              if(error)throw Error('Could not release reservation');
-            },
-            async finish(id,token){
-              const {error}=await supabaseAdmin.from('studio_ai_state').update({kind:'editorial_beta_used',status_code:200,updated_at:new Date().toISOString()}).eq('id',id).eq('kind','editorial_beta_reserved').eq('message',token);
-              if(error)throw Error('Could not finalize reservation');
-            },
-          },userId,new Date(now),()=>directEditorialPlan(body,script,aspect,depth));
+          if (beta) {
+            const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+            return await runEditorialBeta({
+              async claim(id,token,kind){
+                const {error}=await supabaseAdmin.from('studio_ai_state').insert({id,kind,message:token,status_code:202});
+                return !error?'claimed':error.code==='23505'?'exists':'unavailable';
+              },
+              async release(id,token){
+                const {error}=await supabaseAdmin.from('studio_ai_state').delete().eq('id',id).eq('kind','editorial_beta_reserved').eq('message',token);
+                if(error)throw Error('Could not release reservation');
+              },
+              async finish(id,token){
+                const {error}=await supabaseAdmin.from('studio_ai_state').update({kind:'editorial_beta_used',status_code:200,updated_at:new Date().toISOString()}).eq('id',id).eq('kind','editorial_beta_reserved').eq('message',token);
+                if(error)throw Error('Could not finalize reservation');
+              },
+            },userId,new Date(now),()=>directEditorialPlan(body,script,aspect,depth));
+          }
+          if (!paidScene) return await directEditorialPlan(body,script,aspect,depth);
+          const continuity = {
+            ...body.continuity, sceneMode: 'single', index: paidScene.scene, total: paidScene.scenes.length,
+          };
+          return await runPaidEditorialAttempt(userId, paidScene, 'direction',
+            () => directEditorialPlan({ ...body, mode: 'creative', continuity }, script, aspect, depth));
+
         } finally {active.delete(userId);}
       }
     }

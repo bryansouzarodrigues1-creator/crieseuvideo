@@ -94,6 +94,12 @@ describe('focused production direction',()=>{
 });
 
 describe('one-scene production clock',()=>{
+ it('also rejects multiple scenes for a single-scene 2D request',async()=>{
+  const provider=vi.fn(async()=>answer({scenes:[scene('O ar entra quente.'),scene('O aparelho remove calor.')]}));
+  const res=await directEditorialPlan({continuity:{sceneMode:'single'}},script,'9:16',false,provider);
+  expect(res.status).toBe(502);expect((await res.json()).code).toBe('invalid_scene_count');
+  expect(provider).toHaveBeenCalledTimes(1);
+ });
  it('requires one scene, preserves literal narration and normalizes the action clock',async()=>{
   const provider=vi.fn(async(_prompt:string)=>answer({styleResolved:'documentary',scenes:[scene(script)]}));
   const body={continuity:{sceneMode:'single'},direction:{style:'documentary'}};

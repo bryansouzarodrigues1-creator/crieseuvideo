@@ -15,6 +15,10 @@ export const Route = createFileRoute('/laboratorio')({
     { title: 'CrieSeuVideo — Laboratório experimental' },
     { name: 'robots', content: 'noindex, nofollow' },
     { name: 'description', content: 'Ambiente demonstrativo de animação. Recursos em desenvolvimento.' },
+    { property: 'og:title', content: 'CrieSeuVideo — Laboratório de animação' },
+    { property: 'og:description', content: 'Experimentos de animação 2D, 2.5D e 3D do CrieSeuVideo.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary' },
   ] }),
   component: Lab,
 });

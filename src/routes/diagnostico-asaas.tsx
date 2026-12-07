@@ -6,6 +6,15 @@ import { diagnoseAsaasSandbox, type AsaasConnectionResult } from '@/studio/payme
 
 export const Route = createFileRoute('/diagnostico-asaas')({
   ssr: false,
+  head:()=>({meta:[
+    {title:'CrieSeuVideo — Diagnóstico de pagamentos de teste'},
+    {name:'description',content:'Verificação administrativa de conexão com o ambiente de teste de pagamentos.'},
+    {property:'og:title',content:'CrieSeuVideo — Verificação de pagamentos'},
+    {property:'og:description',content:'Diagnóstico de conexão sem criar cobranças.'},
+    {property:'og:type',content:'website'},
+    {name:'twitter:card',content:'summary'},
+    {name:'robots',content:'noindex, nofollow'},
+  ]}),
   component: AsaasDiagnosticPage,
 });
 

@@ -319,8 +319,8 @@
 .explainer-canvas-wrap:not(.is-portrait) .explainer-empty-preview { width: 100%; max-width: none; min-height: 260px; aspect-ratio: 16 / 9; }
 
 .explainer-canvas-wrap.is-portrait canvas { width: auto; height: min(72vh, 900px); max-width: 100%; }
-.explainer-controls { display: flex; align-items: center; gap: 10px; }
-.explainer-controls input[type=range] { flex: 1; accent-color: var(--primary); min-width: 0; }
+.explainer-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.explainer-controls input[type=range] { flex: 1; accent-color: var(--primary); min-width: 80px; }
 .explainer-time { font: 12px 'JetBrains Mono', monospace; color: var(--muted-foreground); white-space: nowrap; }
 .explainer-hint { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted-foreground); }
 .explainer-hint svg { width: 14px; height: 14px; }

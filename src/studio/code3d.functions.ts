@@ -18,6 +18,8 @@ export const generateCode3D = createServerFn({ method: 'POST' })
   .inputValidator((data: unknown) => input.parse(data))
   .handler(async ({ data, context }) => {
     const userId = context.userId;
+    const { isStudioOperator } = await import('./payments/billing.server');
+    if (!isStudioOperator(userId)) return { ok: false as const, failure: 'unavailable', model: '', message: 'Geração 3D disponível no laboratório para operadores.' };
     const now = Date.now();
     if (inFlight.has(userId)) return { ok: false as const, failure: 'busy', model: '', message: 'Uma geração sua já está em andamento.' };
     const retryIn = cooldownSecondsRemaining(lastRequest.get(userId) || 0, now);

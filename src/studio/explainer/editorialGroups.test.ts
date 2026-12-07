@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {normalizeGroups,groupPoint,groupIssues,groupPose} from './editorialGroups';
+import {normalizeGroups,groupPoint,groupIssues,groupPose,pruneEmptyGroups} from './editorialGroups';
 import {normalizeDrawing} from './drawing';
 import {normalizePlan} from './plan';
 import {motionAudit} from './motionAudit';
@@ -77,4 +77,15 @@ describe('temporary attachment',()=>{
   const p=normalizePlan({scenes:[{text:'A mão leva a caixa.',visual:'custom',composition:'authored',drawing,groups}]},'A mão leva a caixa.','9:16');
   expect(p.scenes[0].groups?.[1].attachment).toEqual(attachment);
  });
+});
+
+describe('grupos com poucas peças', () => {
+  const motion=[{time:0},{time:1,dx:10,ease:'linear'}];
+  it('aceita grupo de uma peça só e descarta grupo vazio sem rejeitar a cena', () => {
+    const groups=normalizeGroups([{id:'shade',x:0,y:0,motion},{id:'vazio',x:0,y:0,motion}]);
+    const shapes=[{type:'circle',x:0,y:0,r:20,group:'shade'}] as any;
+    const kept=pruneEmptyGroups(shapes,groups);
+    expect(kept.map(g=>g.id)).toEqual(['shade']);
+    expect(groupIssues(shapes,kept)).toEqual([]);
+  });
 });

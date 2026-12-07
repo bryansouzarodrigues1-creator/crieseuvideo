@@ -1,3 +1,4 @@
+import { authorizedFetch } from '../authorizedFetch';
 import React, { useState } from 'react';
 import { 
   X, 
@@ -70,7 +71,7 @@ export const ScriptToVideoModal: React.FC<ScriptToVideoModalProps> = ({
     audioEngine.playSFX('click');
 
     try {
-      const res = await fetch('/api/ai/script-to-full-video', {
+      const res = await authorizedFetch('/api/ai/script-to-full-video', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

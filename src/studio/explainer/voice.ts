@@ -1,44 +1,95 @@
-// Narration: one natural TTS clip per scene; clips are cached in the browser so replays and edits of other scenes never re-bill.
+// Cache decoded synthesis by project, account, voice and scene text. Reopening a
+// project can reuse audio on the same device without another request to Gemini.
+import type { EditorialBatch } from "./editorialBatch";
+import type { EditorialStyle } from "./editorialDirection";
+import { assembleEditorialNarration } from "./editorialNarration";
+import type { ExplainerPlan } from "./plan";
+
 export const NARRATION_VOICES = [
-  { id: "Algieba", label: "Charmoso (Patrick)" },
-  { id: "Charon", label: "Masculina grave" },
+  { id: "Algieba", label: "Masculina suave" },
+  { id: "Charon", label: "Masculina informativa" },
   { id: "Puck", label: "Masculina animada" },
   { id: "Kore", label: "Feminina firme" },
   { id: "Aoede", label: "Feminina leve" },
 ] as const;
+export type NarrationVoice = (typeof NARRATION_VOICES)[number]["id"];
 
-const CACHE = "stickstory-voice-v1";
-const memo = new Map<string, AudioBuffer>();
-
-async function hash(s: string) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+export function preferredNarrationVoice(style: EditorialStyle): NarrationVoice {
+  if (style === "story") return "Algieba";
+  if (style === "advertising") return "Puck";
+  if (style === "science") return "Aoede";
+  if (style === "finance") return "Kore";
+  return "Charon";
 }
 
-/** Voice key: Gemini voice name, or "eleven:<voiceId>" for a cloned ElevenLabs voice. */
-export async function getNarration(ctx: BaseAudioContext, text: string, voice: string): Promise<AudioBuffer> {
-  const eleven = voice.startsWith("eleven:") ? voice.slice(7) : null;
-  const id = await hash(`${voice}|${text.trim()}`);
-  const hit = memo.get(id); if (hit) return hit;
-  const url = `/__voice/${id}.wav`;
-  const cache = typeof caches !== "undefined" ? await caches.open(CACHE).catch(() => null) : null;
-  let res = cache ? await cache.match(url) : undefined;
-  if (!res) {
-    const r = await fetch("/api/ai/narrate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(eleven ? { text, provider: "elevenlabs", voiceId: eleven } : { text, voice }) });
-    if (!r.ok) { const e = await r.json().catch(() => ({})); throw Object.assign(new Error(e.error || "Falha na voz."), { status: r.status }); }
-    const blob = await r.blob();
-    if (cache) await cache.put(url, new Response(blob, { headers: { "Content-Type": blob.type || "audio/wav" } })).catch(() => {});
-    res = new Response(blob);
+async function narrationCacheKey(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  const id = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
+  return "/__voice/" + id;
+}
+
+export async function buildEditorialVoiceTrack({
+  context,
+  plan,
+  batch,
+  token,
+  userId,
+  voice,
+  onProgress,
+}: {
+  context: BaseAudioContext;
+  plan: ExplainerPlan;
+  batch: EditorialBatch;
+  token: string;
+  userId: string;
+  voice: NarrationVoice;
+  onProgress: (scene: number) => void;
+}) {
+  const cache =
+    typeof caches !== "undefined"
+      ? await caches.open("crieseuvideo-gemini-voice-v1").catch(() => null)
+      : null;
+  const clips: AudioBuffer[] = [];
+  for (const [index, scene] of plan.scenes.entries()) {
+    onProgress(index + 1);
+    const cacheKey = await narrationCacheKey(
+      JSON.stringify([userId, batch.billingId, voice, scene.text]),
+    );
+    const cached = await cache?.match(cacheKey).catch(() => undefined);
+    let bytes: ArrayBuffer;
+    if (cached) {
+      bytes = await cached.arrayBuffer();
+    } else {
+      const response = await fetch("/api/ai/narrate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({
+          text: scene.text,
+          voice,
+          commercial: {
+            projectId: batch.billingId,
+            fullScript: batch.script,
+            scene: index + 1,
+            engine: batch.engine,
+            aspect: batch.aspect,
+          },
+        }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(typeof result.error === "string" ? result.error : "Falha ao gerar a voz.");
+      }
+      bytes = await response.arrayBuffer();
+    }
+
+    const buffer = await context.decodeAudioData(bytes.slice(0));
+    if (!cached && cache) {
+      await cache.put(cacheKey, new Response(bytes)).catch(() => {});
+    }
+    clips.push(buffer);
   }
-  const buf = await ctx.decodeAudioData(await res.arrayBuffer());
-  memo.set(id, buf);
-  return buf;
-}
-
-/** Trim leading/trailing near-silence so captions line up with the spoken words. */
-export function speechBounds(buf: AudioBuffer, threshold = 0.02) {
-  const d = buf.getChannelData(0); let a = 0, b = d.length - 1;
-  while (a < d.length && Math.abs(d[a]) < threshold) a++;
-  while (b > a && Math.abs(d[b]) < threshold) b--;
-  return { start: a / buf.sampleRate, end: (b + 1) / buf.sampleRate };
+  const timed = assembleEditorialNarration(plan, clips, context);
+  return { audio: timed.track, plan: timed.plan };
 }
