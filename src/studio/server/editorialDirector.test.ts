@@ -208,6 +208,20 @@ describe('customer storyboard', () => {
     expect(storyboardShotAt(narrated,spans[1].start,5)?.shot.text).toBe(lastShot.text);
   });
 
+  it('keeps an individually moving piece in a named group with no group trajectory', async () => {
+    const grouped = {
+      ...firstShot,
+      groups: [{id:'boat'}],
+      drawing: [{...firstShot.drawing[0], group:'boat'}, firstShot.drawing[1]],
+    };
+    const res = await directEditorialPlan(body,speech,'9:16',false,async()=>answer({scenes:[grouped,lastShot]}));
+    expect(res.status).toBe(200);
+    const {plan} = await res.json();
+    const shot = plan.scenes[0].shots[0];
+    expect(shot.groups[0].motion).toMatchObject([{time:0,dx:0,dy:0,scale:1,opacity:1}]);
+    expect(shot.drawing[0].motion[1].dx).toBe(132);
+  });
+
   it('refuses copied art and validates the literal script in a visual replacement', async () => {
     const repeat = await directEditorialPlan(body,speech,'9:16',false,async()=>answer({
       scenes:[firstShot,{...firstShot,text:lastShot.text}],

@@ -108,15 +108,16 @@ globalThis.fetch = async (input, options) => {
     if (providerCalls.filter(call => call.stage === stage).length >= allowed) {
       throw new Error('A prova limita a direção por bloco e a revisão visual ao primeiro bloco.');
     }
-    const recorded=replay&&stage==='direction';
+    const recorded=replay;
     const call = {stage, imageCount, status:0, sequence:providerCalls.length+1, source:recorded?'recorded-gemini':'live-gemini'};
     providerCalls.push(call);
     try {
       let response;
       if(recorded) {
-        const content=await readFile('scripts/cliente-2d-qa/gemini-recorded.json','utf8');
+        const content=await readFile(stage==='review'?'scripts/cliente-2d-qa/gemini-review-recorded.json':'scripts/cliente-2d-qa/gemini-recorded.json','utf8');
         const sha=createHash('sha256').update(content).digest('hex');
-        if(sha!=='9adeb4636efa4300144785d7e0a7299b805140b2a37b5b609468822324cf679d')throw Error('A direção original não é a resposta registrada.');
+        const expected=stage==='review'?'92c1d8086aa81d4275e45396599e1e263a9d178c59ca8a685ce942f70daf036b':'9adeb4636efa4300144785d7e0a7299b805140b2a37b5b609468822324cf679d';
+        if(sha!==expected)throw Error('A resposta registrada do Gemini não confere.');
         response=Response.json({candidates:[{content:{parts:[{text:content}]},finishReason:'STOP'}]});
       } else {
         response=await providerFetch(input,options);

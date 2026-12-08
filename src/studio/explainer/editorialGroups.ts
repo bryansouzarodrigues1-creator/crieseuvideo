@@ -38,9 +38,10 @@ export function normalizeGroups(raw:unknown, shapesForPivot?: readonly Shape[]):
   const g=value as Record<string,unknown>;
   if(!validGroupId(g.id)||result.some(x=>x.id===g.id))continue;
   let {x,y}=g;
-  // Simple groups can use the centre of their pieces as a shared pivot.
+  // Simple groups can infer their pivot and keep their members' own motions.
   // Contact and attachment groups still require explicit authored anchors.
-  if(shapesForPivot&&(x===undefined||y===undefined)&&g.support===undefined&&g.attachment===undefined&&g.grip===undefined){
+  const simple=!!shapesForPivot&&g.support===undefined&&g.attachment===undefined&&g.grip===undefined;
+  if(simple&&(x===undefined||y===undefined)){
    const boxes=shapesForPivot.filter(shape=>shape.group===g.id).map(shapeBox);
    if(boxes.length){
     if(x===undefined)x=(Math.min(...boxes.map(box=>box.x0))+Math.max(...boxes.map(box=>box.x1)))/2;
@@ -48,7 +49,7 @@ export function normalizeGroups(raw:unknown, shapesForPivot?: readonly Shape[]):
    }
   }
   if(typeof x!=='number'||typeof y!=='number'||!Number.isFinite(x)||!Number.isFinite(y))continue;
-  const motion=normalizeShapeMotion(g.motion);
+  const motion=normalizeShapeMotion(simple&&g.motion===undefined?[{time:0}]:g.motion);
   if(!motion)continue;
   const support=normalizeGroupSupport(g.support);
   if(g.support!==undefined&&!support)continue;

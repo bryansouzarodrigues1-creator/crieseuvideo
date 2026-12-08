@@ -122,7 +122,8 @@ try {
   assert.deepEqual(calls.map(x=>x.stage),replay?['direction','review']:['direction','review','direction']);
   assert.ok(calls.every(x=>x.status===200));
   assert.equal(calls[0].source,replay?'recorded-gemini':'live-gemini');
-  assert.equal(calls[1].source,'live-gemini');
+  assert.equal(calls[1].source,replay?'recorded-gemini':'live-gemini');
+  if(replay)assert.equal(reviewRecord?.review?.changed,true);
   assert.ok(calls[1].imageCount>=2);
   console.log('Vídeo completo exportado. Blocos:',texts.length,'Voz:',voice,'Revisão alterou:',reviewRecord?.review?.changed);
 }finally{

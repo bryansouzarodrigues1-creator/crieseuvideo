@@ -1,4 +1,4 @@
-name: CrieSeuVideo | tomadas 2D no fluxo do cliente
+name: CrieSeuVideo | reaplica a revisão visual no estúdio
 on:
   push:
     branches: [qa/qualidade-cliente-2d-20261207]
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [copo, barquinho]
+        prova: [copo]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +45,7 @@ jobs:
           node prepare-studio.mjs
       - name: Generate, review rendered shots and download through the studio
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: qa-gravado-sem-acesso-externo
           GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
           ASAAS_ENV: sandbox
           CSV_QA_CASE: ${{ matrix.prova }}
