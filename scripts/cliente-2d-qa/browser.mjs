@@ -102,7 +102,7 @@ try{
  assert.ok((await stat(out+'/exportado.'+ext)).size>3000);
 
  const provider=JSON.parse(await readFile(out+'/provider.json','utf8'));
- assert.deepEqual(provider,{real:true,calls:[
+ assert.deepEqual(provider,{real:process.env.CSV_ART_RUN_MODE!=='gravado',calls:[
    {stage:'artwork',images:0,status:200},
    {stage:'animation',images:shots.length,status:200},
  ]});

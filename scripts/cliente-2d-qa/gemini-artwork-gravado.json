@@ -1,0 +1,601 @@
+{
+  "assessment": "revise",
+  "summary": "Aumentado o tamanho do copo no primeiro quadro para ocupar mais de metade da largura da tela, adicionada iluminação volumétrica e sombras de apoio no balcão, e aprimorada a representação do corte esquemático e da condensação das gotas em movimento.",
+  "title": "Condensação no Copo",
+  "styleResolved": "science",
+  "styleSummary": "Ilustração vetorial editorial 2D autoral com paleta viva, forte contraste térmico, volumes definidos por gradientes e sombras, e esquemática clara da física do vapor.",
+  "scenes": [
+    {
+      "text": "O copo com gelo fica molhado ",
+      "visual": "custom",
+      "composition": "authored",
+      "palette": "teal",
+      "backdrop": {
+        "top": "#F5EBE1",
+        "bottom": "#E4D5C7",
+        "elements": [
+          {
+            "type": "rect",
+            "x": 0,
+            "y": 380,
+            "w": 630,
+            "h": 360,
+            "color": "#D3B89B"
+          },
+          {
+            "type": "rect",
+            "x": 0,
+            "y": 202,
+            "w": 630,
+            "h": 16,
+            "color": "#B89B7D"
+          }
+        ]
+      },
+      "drawing": [
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": 200,
+          "w": 380,
+          "h": 50,
+          "color": "#7A5C4355"
+        },
+        {
+          "type": "path",
+          "x": 0,
+          "y": -10,
+          "color": "#62B6CB55",
+          "path": [
+            ["M", -160, -180],
+            ["L", -140, 160],
+            ["Q", -140, 195, 0, 195],
+            ["Q", 140, 195, 140, 160],
+            ["L", 160, -180],
+            ["Q", 160, -205, 0, -205],
+            ["Q", -160, -205, -160, -180],
+            ["Z"]
+          ]
+        },
+        {
+          "type": "path",
+          "x": 0,
+          "y": 20,
+          "color": "#2A9D8F88",
+          "path": [
+            ["M", -143, -70],
+            ["L", -135, 150],
+            ["Q", -135, 180, 0, 180],
+            ["Q", 135, 180, 135, 150],
+            ["L", 143, -70],
+            ["Z"]
+          ]
+        },
+        {
+          "type": "rect",
+          "x": -50,
+          "y": 30,
+          "w": 90,
+          "h": 90,
+          "color": "#E0F7FAAA",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 3,
+          "rotation": 15
+        },
+        {
+          "type": "rect",
+          "x": 40,
+          "y": -30,
+          "w": 85,
+          "h": 85,
+          "color": "#B2EBF2BB",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 3,
+          "rotation": -20
+        },
+        {
+          "type": "rect",
+          "x": -20,
+          "y": -90,
+          "w": 80,
+          "h": 80,
+          "color": "#E0F7FAAA",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 3,
+          "rotation": 8
+        },
+        {
+          "type": "path",
+          "x": 0,
+          "y": -10,
+          "color": "#FFFFFF33",
+          "path": [
+            ["M", -160, -180],
+            ["L", -140, 160],
+            ["Q", -140, 195, 0, 195],
+            ["Q", 140, 195, 140, 160],
+            ["L", 160, -180],
+            ["Q", 160, -205, 0, -205],
+            ["Q", -160, -205, -160, -180],
+            ["Z"]
+          ],
+          "stroke": "#E0F7FA",
+          "strokeWidth": 4
+        },
+        {
+          "type": "path",
+          "x": -110,
+          "y": -10,
+          "color": "#FFFFFF66",
+          "path": [
+            ["M", -30, -160],
+            ["L", -25, 140],
+            ["Q", -10, 145, 0, 135],
+            ["L", -15, -160],
+            ["Z"]
+          ]
+        },
+        {
+          "type": "path",
+          "x": 0,
+          "y": -10,
+          "group": "fog_layer",
+          "color": "#FFFFFF77",
+          "path": [
+            ["M", -155, -100],
+            ["L", -142, 140],
+            ["Q", -140, 185, 0, 185],
+            ["Q", 140, 185, 142, 140],
+            ["L", 155, -100],
+            ["Z"]
+          ],
+          "opacity": 0.2,
+          "motion": [
+            { "time": 0, "opacity": 0.2 },
+            { "time": 2.5, "opacity": 0.85 }
+          ]
+        },
+        {
+          "type": "ellipse",
+          "x": -60,
+          "y": -20,
+          "w": 18,
+          "h": 28,
+          "color": "#2A9D8FDD",
+          "group": "drip1",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 2,
+          "motion": [
+            { "time": 0, "dy": -30, "opacity": 0 },
+            { "time": 1, "opacity": 1 },
+            { "time": 2.5, "dy": 60 }
+          ]
+        },
+        {
+          "type": "ellipse",
+          "x": 70,
+          "y": 40,
+          "w": 22,
+          "h": 32,
+          "color": "#2A9D8FDD",
+          "group": "drip2",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 2,
+          "motion": [
+            { "time": 0, "dy": -20, "opacity": 0 },
+            { "time": 1.2, "opacity": 1 },
+            { "time": 2.5, "dy": 70 }
+          ]
+        },
+        {
+          "type": "ellipse",
+          "x": 10,
+          "y": 80,
+          "w": 14,
+          "h": 20,
+          "color": "#2A9D8FDD",
+          "group": "drip3",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 2,
+          "motion": [
+            { "time": 0, "dy": 0, "opacity": 0 },
+            { "time": 1.5, "opacity": 1 },
+            { "time": 2.5, "dy": 40 }
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "fog_layer"
+        },
+        {
+          "id": "drip1"
+        },
+        {
+          "id": "drip2"
+        },
+        {
+          "id": "drip3"
+        }
+      ]
+    },
+    {
+      "text": "porque o vapor do ar esfria ",
+      "visual": "custom",
+      "composition": "authored",
+      "palette": "teal",
+      "backdrop": {
+        "top": "#FAF0E6",
+        "bottom": "#F3E2D3",
+        "elements": [
+          {
+            "type": "rect",
+            "x": 150,
+            "y": 0,
+            "w": 330,
+            "h": 1120,
+            "color": "#FFEBD6"
+          }
+        ]
+      },
+      "drawing": [
+        {
+          "type": "rect",
+          "x": -180,
+          "y": 0,
+          "w": 270,
+          "h": 1120,
+          "color": "#1D3557"
+        },
+        {
+          "type": "rect",
+          "x": -30,
+          "y": 0,
+          "w": 30,
+          "h": 1120,
+          "color": "#457B9D"
+        },
+        {
+          "type": "path",
+          "x": -180,
+          "y": -200,
+          "color": "#A8DADC44",
+          "path": [
+            ["M", -80, -100],
+            ["L", 20, -40],
+            ["L", -40, 80],
+            ["Z"]
+          ]
+        },
+        {
+          "type": "path",
+          "x": -180,
+          "y": 150,
+          "color": "#A8DADC44",
+          "path": [
+            ["M", -30, -80],
+            ["L", 50, 20],
+            ["L", -60, 100],
+            ["Z"]
+          ]
+        },
+        {
+          "type": "path",
+          "x": -15,
+          "y": 0,
+          "color": "#A8DADC55",
+          "path": [
+            ["M", 0, -560],
+            ["Q", 40, 0, 0, 560],
+            ["L", -15, 560],
+            ["L", -15, -560],
+            ["Z"]
+          ]
+        },
+        {
+          "type": "circle",
+          "x": 180,
+          "y": -180,
+          "r": 28,
+          "color": "#F4A261",
+          "group": "vapor1",
+          "stroke": "#E76F51",
+          "strokeWidth": 3
+        },
+        {
+          "type": "circle",
+          "x": 155,
+          "y": -195,
+          "r": 16,
+          "color": "#F4A261",
+          "group": "vapor1"
+        },
+        {
+          "type": "circle",
+          "x": 205,
+          "y": -195,
+          "r": 16,
+          "color": "#F4A261",
+          "group": "vapor1"
+        },
+        {
+          "type": "circle",
+          "x": 210,
+          "y": 40,
+          "r": 32,
+          "color": "#F4A261",
+          "group": "vapor2",
+          "stroke": "#E76F51",
+          "strokeWidth": 3
+        },
+        {
+          "type": "circle",
+          "x": 180,
+          "y": 20,
+          "r": 18,
+          "color": "#F4A261",
+          "group": "vapor2"
+        },
+        {
+          "type": "circle",
+          "x": 240,
+          "y": 20,
+          "r": 18,
+          "color": "#F4A261",
+          "group": "vapor2"
+        },
+        {
+          "type": "circle",
+          "x": 190,
+          "y": 260,
+          "r": 26,
+          "color": "#F4A261",
+          "group": "vapor3",
+          "stroke": "#E76F51",
+          "strokeWidth": 3
+        },
+        {
+          "type": "circle",
+          "x": 165,
+          "y": 245,
+          "r": 15,
+          "color": "#F4A261",
+          "group": "vapor3"
+        },
+        {
+          "type": "circle",
+          "x": 215,
+          "y": 245,
+          "r": 15,
+          "color": "#F4A261",
+          "group": "vapor3"
+        },
+        {
+          "type": "path",
+          "x": 90,
+          "y": -180,
+          "color": "#E76F5188",
+          "stroke": "#E76F51",
+          "strokeWidth": 4,
+          "path": [
+            ["M", 40, 0],
+            ["Q", 10, -10, -30, 0],
+            ["L", -15, -12],
+            ["M", -30, 0],
+            ["L", -15, 12]
+          ]
+        },
+        {
+          "type": "path",
+          "x": 110,
+          "y": 40,
+          "color": "#E76F5188",
+          "stroke": "#E76F51",
+          "strokeWidth": 4,
+          "path": [
+            ["M", 40, 0],
+            ["Q", 10, -10, -30, 0],
+            ["L", -15, -12],
+            ["M", -30, 0],
+            ["L", -15, 12]
+          ]
+        },
+        {
+          "type": "path",
+          "x": 100,
+          "y": 260,
+          "color": "#E76F5188",
+          "stroke": "#E76F51",
+          "strokeWidth": 4,
+          "path": [
+            ["M", 40, 0],
+            ["Q", 10, -10, -30, 0],
+            ["L", -15, -12],
+            ["M", -30, 0],
+            ["L", -15, 12]
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "vapor1",
+          "motion": [
+            { "time": 0, "dx": 0 },
+            { "time": 2.5, "dx": -170 }
+          ]
+        },
+        {
+          "id": "vapor2",
+          "motion": [
+            { "time": 0, "dx": 0 },
+            { "time": 2.5, "dx": -190 }
+          ]
+        },
+        {
+          "id": "vapor3",
+          "motion": [
+            { "time": 0, "dx": 0 },
+            { "time": 2.5, "dx": -165 }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "e vira gotinhas no vidro.",
+      "visual": "custom",
+      "composition": "authored",
+      "palette": "teal",
+      "backdrop": {
+        "top": "#CBE3ED",
+        "bottom": "#96C5D7",
+        "elements": [
+          {
+            "type": "path",
+            "x": 0,
+            "y": 0,
+            "color": "#FFFFFF22",
+            "path": [
+              ["M", -315, -560],
+              ["L", 100, -560],
+              ["L", -150, 560],
+              ["L", -315, 560],
+              ["Z"]
+            ]
+          },
+          {
+            "type": "path",
+            "x": 0,
+            "y": 0,
+            "color": "#FFFFFF18",
+            "path": [
+              ["M", 50, -560],
+              ["L", 315, -560],
+              ["L", 150, 560],
+              ["L", -50, 560],
+              ["Z"]
+            ]
+          }
+        ]
+      },
+      "drawing": [
+        {
+          "type": "ellipse",
+          "x": -180,
+          "y": -250,
+          "w": 35,
+          "h": 45,
+          "color": "#2A9D8FAA",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 3
+        },
+        {
+          "type": "ellipse",
+          "x": 200,
+          "y": -180,
+          "w": 40,
+          "h": 50,
+          "color": "#2A9D8FAA",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 3
+        },
+        {
+          "type": "ellipse",
+          "x": -210,
+          "y": 180,
+          "w": 45,
+          "h": 60,
+          "color": "#2A9D8FAA",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 3
+        },
+        {
+          "type": "ellipse",
+          "x": 190,
+          "y": 230,
+          "w": 38,
+          "h": 48,
+          "color": "#2A9D8FAA",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 3
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": 80,
+          "w": 60,
+          "h": 160,
+          "color": "#1D355722",
+          "group": "main_drop"
+        },
+        {
+          "type": "path",
+          "x": 0,
+          "y": 0,
+          "color": "#2A9D8FBB",
+          "group": "main_drop",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 5,
+          "path": [
+            ["M", 0, -140],
+            ["C", 90, -40, 110, 60, 90, 110],
+            ["Q", 60, 160, 0, 160],
+            ["Q", -60, 160, -90, 110],
+            ["C", -110, 60, -90, -40, 0, -140],
+            ["Z"]
+          ]
+        },
+        {
+          "type": "path",
+          "x": -30,
+          "y": 20,
+          "color": "#FFFFFFDD",
+          "group": "main_drop",
+          "path": [
+            ["M", 0, -100],
+            ["C", -40, -30, -50, 30, -40, 70],
+            ["Q", -30, 85, -20, 70],
+            ["C", -30, 30, -25, -30, 0, -100],
+            ["Z"]
+          ]
+        },
+        {
+          "type": "circle",
+          "x": 35,
+          "y": 85,
+          "r": 12,
+          "color": "#FFFFFFCC",
+          "group": "main_drop"
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": -190,
+          "w": 25,
+          "h": 30,
+          "color": "#2A9D8FAA",
+          "group": "merging_drop",
+          "stroke": "#FFFFFF",
+          "strokeWidth": 3,
+          "motion": [
+            { "time": 0, "dy": 0, "scale": 1 },
+            { "time": 1.5, "dy": 60, "scale": 0.5 },
+            { "time": 1.8, "opacity": 0 }
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "main_drop",
+          "motion": [
+            { "time": 0, "dy": -40, "scale": 0.8 },
+            { "time": 1.5, "dy": 0, "scale": 1.1 },
+            { "time": 2.5, "dy": 90, "scale": 1.15 }
+          ]
+        },
+        {
+          "id": "merging_drop"
+        }
+      ]
+    }
+  ]
+}

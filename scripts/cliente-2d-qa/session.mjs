@@ -102,6 +102,7 @@ await new Promise((resolve, reject) => {
 
 const providerFetch=globalThis.fetch;
 const calls=[];
+const recorded=process.env.CSV_ART_RUN_MODE==='gravado';
 globalThis.fetch=async(input,options)=>{
   const url=new URL(typeof input==='string'?input:input.url??input.href);
   if(url.origin==='https://generativelanguage.googleapis.com'){
@@ -113,7 +114,9 @@ globalThis.fetch=async(input,options)=>{
     const call={stage,images,status:0};
     calls.push(call);
     try{
-      const response=await providerFetch(input,options);
+      const response=recorded?Response.json({candidates:[{
+        finishReason:'STOP', content:{parts:[{text:await readFile(`scripts/cliente-2d-qa/gemini-${stage}-gravado.json`,'utf8')}]},
+      }]}):await providerFetch(input,options);
       call.status=response.status;
       if(response.ok){
         const data=await response.clone().json();
@@ -123,7 +126,7 @@ globalThis.fetch=async(input,options)=>{
       }
       return response;
     }finally{
-      await writeFile('tmp/cliente-2d/provider.json',JSON.stringify({real:true,calls}));
+      await writeFile('tmp/cliente-2d/provider.json',JSON.stringify({real:!recorded,calls}));
     }
   }
   if(url.hostname!=='127.0.0.1'&&url.hostname!=='localhost')throw Error('Destino externo fora da prova.');

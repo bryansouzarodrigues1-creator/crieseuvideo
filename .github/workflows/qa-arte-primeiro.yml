@@ -12,6 +12,10 @@ jobs:
     if: github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        prova: [gravado, ao-vivo]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,8 +45,9 @@ jobs:
           node prepare-studio.mjs
       - name: Generate, review rendered shots and download through the studio
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+          CSV_ART_RUN_MODE: ${{ matrix.prova }}
+          GEMINI_API_KEY: ${{ matrix.prova == 'gravado' && 'qa-gravado-sem-acesso-externo' || secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: ${{ matrix.prova == 'gravado' && 'gemini-3.6-flash' || 'gemini-3.8-flash' }}
           ASAAS_ENV: sandbox
           CSV_QA_ALEX: ${{ steps.alex.outcome }}
           CSV_QA_DEPS: /tmp/csv-customer-qa-deps
@@ -68,7 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: arte-antes-movimento
+          name: arte-antes-movimento-${{ matrix.prova }}
           retention-days: 2
           if-no-files-found: warn
           path: |

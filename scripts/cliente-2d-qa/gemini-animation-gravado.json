@@ -1,0 +1,160 @@
+{
+  "assessment": "animate",
+  "summary": "Aumentado o tamanho do copo no primeiro quadro para ocupar mais de metade da largura da tela, adicionada iluminação volumétrica e sombras de apoio no balcão, e aprimorada a representação do corte esquemático e da condensação das gotas em movimento.",
+  "tracks": [
+    {
+      "shot": 0,
+      "target": "peca:8",
+      "keys": [
+        {
+          "time": 0,
+          "opacity": 0.2
+        },
+        {
+          "time": 2.5,
+          "opacity": 0.85
+        }
+      ]
+    },
+    {
+      "shot": 0,
+      "target": "peca:9",
+      "keys": [
+        {
+          "time": 0,
+          "dy": -30,
+          "opacity": 0
+        },
+        {
+          "time": 1,
+          "opacity": 1
+        },
+        {
+          "time": 2.5,
+          "dy": 60
+        }
+      ]
+    },
+    {
+      "shot": 0,
+      "target": "peca:10",
+      "keys": [
+        {
+          "time": 0,
+          "dy": -20,
+          "opacity": 0
+        },
+        {
+          "time": 1.2,
+          "opacity": 1
+        },
+        {
+          "time": 2.5,
+          "dy": 70
+        }
+      ]
+    },
+    {
+      "shot": 0,
+      "target": "peca:11",
+      "keys": [
+        {
+          "time": 0,
+          "dy": 0,
+          "opacity": 0
+        },
+        {
+          "time": 1.5,
+          "opacity": 1
+        },
+        {
+          "time": 2.5,
+          "dy": 40
+        }
+      ]
+    },
+    {
+      "shot": 1,
+      "target": "grupo:vapor1",
+      "keys": [
+        {
+          "time": 0,
+          "dx": 0
+        },
+        {
+          "time": 2.5,
+          "dx": -170
+        }
+      ]
+    },
+    {
+      "shot": 1,
+      "target": "grupo:vapor2",
+      "keys": [
+        {
+          "time": 0,
+          "dx": 0
+        },
+        {
+          "time": 2.5,
+          "dx": -190
+        }
+      ]
+    },
+    {
+      "shot": 1,
+      "target": "grupo:vapor3",
+      "keys": [
+        {
+          "time": 0,
+          "dx": 0
+        },
+        {
+          "time": 2.5,
+          "dx": -165
+        }
+      ]
+    },
+    {
+      "shot": 2,
+      "target": "peca:8",
+      "keys": [
+        {
+          "time": 0,
+          "dy": 0,
+          "scale": 1
+        },
+        {
+          "time": 1.5,
+          "dy": 60,
+          "scale": 0.5
+        },
+        {
+          "time": 1.8,
+          "opacity": 0
+        }
+      ]
+    },
+    {
+      "shot": 2,
+      "target": "grupo:main_drop",
+      "keys": [
+        {
+          "time": 0,
+          "dy": -40,
+          "scale": 0.8
+        },
+        {
+          "time": 1.5,
+          "dy": 0,
+          "scale": 1.1
+        },
+        {
+          "time": 2.5,
+          "dy": 90,
+          "scale": 1.15
+        }
+      ]
+    }
+  ]
+}
