@@ -29,8 +29,8 @@ try{
 
  const isStage=(r,stage)=>new URL(r.url()).pathname==='/api/ai/explainer-plan'&&
   r.request().method()==='POST'&&(r.request().postDataJSON()?.action??'artwork')===stage;
- const artistic=page.waitForResponse(r=>isStage(r,'artwork'),{timeout:145000});
- const motion=page.waitForResponse(r=>isStage(r,'animateArtwork'),{timeout:275000}).catch(error=>error);
+ const artistic=page.waitForResponse(r=>isStage(r,'artwork'),{timeout:200000});
+ const motion=page.waitForResponse(r=>isStage(r,'animateArtwork'),{timeout:325000}).catch(error=>error);
  await page.locator('.explainer-generate').click();
 
  const artResponse=await artistic;

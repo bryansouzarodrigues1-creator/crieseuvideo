@@ -257,11 +257,16 @@ export type EditorialGeminiModel='gemini-3.6-flash'|'gemini-3.8-flash';
 export function editorialGeminiModel():EditorialGeminiModel {
   return process.env.GEMINI_EDITORIAL_MODEL==='gemini-3.8-flash'?'gemini-3.8-flash':'gemini-3.6-flash';
 }
-export async function askGeminiForEditorial(prompt:string,profile:'standard'|'short2d'='standard'): Promise<{text:string|null;problem:ProviderProblem;model:string;thinkingLevel:'high';usage?:GeminiUsage}> {
+export async function askGeminiForEditorial(prompt:string,profile:'standard'|'short2d'|'artwork'='standard'): Promise<{text:string|null;problem:ProviderProblem;model:string;thinkingLevel:'high';usage?:GeminiUsage}> {
   let problem:ProviderProblem='invalid_response';
   const model=editorialGeminiModel();
   let usage:GeminiUsage|undefined;
-  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true,[],profile==='short2d'?240000:120000,profile==='short2d'?12288:EDITORIAL_OUTPUT_TOKENS,u=>{usage=u;});
+  const limits = {
+    standard:{timeout:120000,tokens:EDITORIAL_OUTPUT_TOKENS},
+    short2d:{timeout:240000,tokens:12288},
+    artwork:{timeout:180000,tokens:24576},
+  }[profile];
+  const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true,[],limits.timeout,limits.tokens,u=>{usage=u;});
   return {text,problem,model,thinkingLevel:'high' as const,usage};
 }
 
