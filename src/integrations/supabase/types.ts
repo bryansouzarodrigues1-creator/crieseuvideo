@@ -72,6 +72,57 @@ export type Database = {
         }
         Relationships: []
       }
+      csv_editorial_projects: {
+        Row: {
+          attempt_id: string | null
+          completed_scenes: number
+          debit_id: string
+          direction_attempts: number
+          id: string
+          lease_until: string | null
+          order_id: string
+          scene_count: number
+          script_hash: string
+          user_id: string
+          voice_attempts: number
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id?: string | null
+          completed_scenes?: number
+          debit_id: string
+          direction_attempts?: number
+          id: string
+          lease_until?: string | null
+          order_id: string
+          scene_count: number
+          script_hash: string
+          user_id: string
+          voice_attempts?: number
+        }
+        Update: {
+          attempt_id?: string | null
+          completed_scenes?: number
+          debit_id?: string
+          direction_attempts?: number
+          id?: string
+          lease_until?: string | null
+          order_id?: string
+          scene_count?: number
+          script_hash?: string
+          user_id?: string
+          voice_attempts?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "csv_editorial_projects_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "csv_payment_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       csv_payment_events: {
         Row: {
           created_at: string
@@ -110,6 +161,7 @@ export type Database = {
           amount_cents: number
           created_at: string
           credit_count: number
+          environment: string
           expires_at: string | null
           id: string
           paid_at: string | null
@@ -126,6 +178,7 @@ export type Database = {
           amount_cents: number
           created_at?: string
           credit_count: number
+          environment?: string
           expires_at?: string | null
           id?: string
           paid_at?: string | null
@@ -141,6 +194,7 @@ export type Database = {
           amount_cents?: number
           created_at?: string
           credit_count?: number
+          environment?: string
           expires_at?: string | null
           id?: string
           paid_at?: string | null
@@ -277,6 +331,53 @@ export type Database = {
           p_provider_payment_id: string
         }
         Returns: string
+      }
+      csv_begin_editorial_attempt: {
+        Args: {
+          p_environment: string
+          p_hash: string
+          p_kind: string
+          p_project: string
+          p_scene: number
+          p_scenes: number
+          p_user: string
+        }
+        Returns: Json
+      }
+      csv_claim_pix_recheck: { Args: { p_order: string }; Returns: boolean }
+      csv_editorial_access: {
+        Args: { p_environment: string; p_user: string }
+        Returns: Json
+      }
+      csv_finish_editorial_attempt: {
+        Args: {
+          p_attempt: string
+          p_kind: string
+          p_project: string
+          p_scene: number
+          p_success: boolean
+          p_user: string
+        }
+        Returns: boolean
+      }
+      csv_open_pix_order: {
+        Args: {
+          p_amount: number
+          p_count: number
+          p_environment: string
+          p_request: string
+          p_sku: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      csv_return_unused_editorial_credit: {
+        Args: { p_project: string; p_user: string }
+        Returns: undefined
+      }
+      csv_revoke_payment: {
+        Args: { p_order: string; p_payment: string; p_state: string }
+        Returns: undefined
       }
     }
     Enums: {
