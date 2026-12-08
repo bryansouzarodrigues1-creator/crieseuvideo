@@ -1,0 +1,84 @@
+name: CrieSeuVideo | ilustração antes da animação
+on:
+  push:
+    branches: [qa/motion2d-arte-primeiro]
+permissions:
+  contents: read
+concurrency:
+  group: csv-fluxo-cliente-2d
+  cancel-in-progress: false
+jobs:
+  video:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install studio and isolated test dependencies
+        env:
+          CSV_QA_DEPS: /tmp/csv-customer-qa-deps
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/csv-customer-qa-browser
+        run: |
+          bun install --frozen-lockfile
+          npm install --prefix "$CSV_QA_DEPS" --ignore-scripts --no-audit --no-fund playwright@1.57.0 @electric-sql/pglite@0.3.14
+          node "$CSV_QA_DEPS/node_modules/playwright/cli.js" install chromium
+      - name: Prepare the studio's optional local narrator
+        id: alex
+        continue-on-error: true
+        working-directory: labs/alex-browser
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run prepare
+          mkdir -p public/models
+          curl --fail --location --retry 1 --max-time 120 'https://huggingface.co/litert-community/Kokoro-82M/resolve/5d1501fdcec28c65d5136aacd6c6c4a1d36d666a/kokoro_int8_fp16.litertlm' -o public/models/kokoro_int8_fp16.litertlm
+          printf '%s\n' 'e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1  public/models/kokoro_int8_fp16.litertlm' | sha256sum -c -
+          node prepare-studio.mjs
+      - name: Generate, review rendered shots and download through the studio
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
+          ASAAS_ENV: sandbox
+          CSV_QA_ALEX: ${{ steps.alex.outcome }}
+          CSV_QA_DEPS: /tmp/csv-customer-qa-deps
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/csv-customer-qa-browser
+          SUPABASE_URL: http://127.0.0.1:4319
+          VITE_SUPABASE_URL: http://127.0.0.1:4319
+          SUPABASE_PUBLISHABLE_KEY: qa-anon-local-only
+          VITE_SUPABASE_PUBLISHABLE_KEY: qa-anon-local-only
+          SUPABASE_SERVICE_ROLE_KEY: qa-service-role-local-only
+        run: |
+          test -n "$GEMINI_API_KEY"
+          mkdir -p tmp/cliente-2d
+          node --import=./scripts/cliente-2d-qa/session.mjs node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4186 --strictPort >tmp/cliente-2d/studio.log 2>&1 &
+          studio_pid=$!
+          trap 'kill "$studio_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl --max-time 3 -fsS -o /dev/null http://127.0.0.1:4186/; then break; fi
+            kill -0 "$studio_pid"
+            sleep 1
+          done
+          node scripts/cliente-2d-qa/browser.mjs
+      - name: Archive the video and its generation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arte-antes-movimento
+          retention-days: 2
+          if-no-files-found: warn
+          path: |
+            tmp/cliente-2d/exportado.mp4
+            tmp/cliente-2d/exportado.webm
+            tmp/cliente-2d/direcao.json
+            tmp/cliente-2d/provider.json
+            tmp/cliente-2d/animacao.json
+            tmp/cliente-2d/carteira.json
+            tmp/cliente-2d/voz.json
+            tmp/cliente-2d/quality.json
+            tmp/cliente-2d/gemini-*.json
+            tmp/cliente-2d/ilustracao-*.jpg
