@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -103,19 +103,30 @@ globalThis.fetch = async (input, options) => {
     const sent = JSON.parse(options.body);
     const imageCount = sent.contents?.[0]?.parts?.filter(part => part.inlineData)?.length ?? 0;
     const stage = imageCount ? 'review' : 'direction';
-    if (providerCalls.some(call => call.stage === stage) || providerCalls.length >= 2) {
-      throw new Error('A prova autoriza uma direção e uma revisão visual.');
+    const replay=process.env.CSV_QA_CASE==='copo';
+    const allowed=stage==='review'?1:replay?1:2;
+    if (providerCalls.filter(call => call.stage === stage).length >= allowed) {
+      throw new Error('A prova limita a direção por bloco e a revisão visual ao primeiro bloco.');
     }
-    const call = {stage, imageCount, status:0};
+    const recorded=replay&&stage==='direction';
+    const call = {stage, imageCount, status:0, sequence:providerCalls.length+1, source:recorded?'recorded-gemini':'live-gemini'};
     providerCalls.push(call);
     try {
-      const response = await providerFetch(input, options);
+      let response;
+      if(recorded) {
+        const content=await readFile('scripts/cliente-2d-qa/gemini-recorded.json','utf8');
+        const sha=createHash('sha256').update(content).digest('hex');
+        if(sha!=='9adeb4636efa4300144785d7e0a7299b805140b2a37b5b609468822324cf679d')throw Error('A direção original não é a resposta registrada.');
+        response=Response.json({candidates:[{content:{parts:[{text:content}]},finishReason:'STOP'}]});
+      } else {
+        response=await providerFetch(input,options);
+      }
       call.status = response.status;
       if (response.ok) {
         const result = await response.clone().json();
         const parts = result.candidates?.[0]?.content?.parts ?? [];
         const scene = parts.filter(part => !part.thought && typeof part.text === 'string').map(part => part.text).join('');
-        await writeFile(`tmp/cliente-2d/gemini-${stage}.json`, scene);
+        await writeFile(`tmp/cliente-2d/gemini-${call.sequence}-${stage}.json`, scene);
       }
       return response;
     } finally {

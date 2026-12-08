@@ -12,6 +12,10 @@ jobs:
     if: github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        prova: [copo, barquinho]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,6 +48,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
           ASAAS_ENV: sandbox
+          CSV_QA_CASE: ${{ matrix.prova }}
           CSV_QA_ALEX: ${{ steps.alex.outcome }}
           CSV_QA_DEPS: /tmp/csv-customer-qa-deps
           PLAYWRIGHT_BROWSERS_PATH: /tmp/csv-customer-qa-browser
@@ -68,7 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fluxo-cliente-2d-storyboard
+          name: fluxo-cliente-2d-${{ matrix.prova }}
           retention-days: 2
           if-no-files-found: warn
           path: |
@@ -79,6 +84,5 @@ jobs:
             tmp/cliente-2d/revisao.json
             tmp/cliente-2d/voz.json
             tmp/cliente-2d/quality.json
-            tmp/cliente-2d/gemini-direction.json
-            tmp/cliente-2d/gemini-review.json
+            tmp/cliente-2d/gemini-*.json
             tmp/cliente-2d/tomada-*.jpg

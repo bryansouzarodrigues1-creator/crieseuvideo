@@ -1,0 +1,608 @@
+{
+  "title": "A Condensação no Copo",
+  "styleResolved": "science",
+  "styleSummary": "Ilustração vetorial didática e autoral em tom de divulgação científica. Uso de paleta limpa com contraste entre tons quentes (ar/vapor) e frios (gelo/vidro) para explicar visualmente a condensação.",
+  "scenes": [
+    {
+      "text": "O copo com gelo fica molhado ",
+      "visual": "custom",
+      "composition": "authored",
+      "palette": "cool-cyan",
+      "backdrop": {
+        "top": "#FFF7ED",
+        "bottom": "#E2E8F0",
+        "elements": []
+      },
+      "drawing": [
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 260,
+          "w": 630,
+          "h": 240,
+          "color": "#CBD5E1"
+        },
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 140,
+          "w": 630,
+          "h": 12,
+          "color": "#94A3B8"
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": 150,
+          "w": 240,
+          "h": 45,
+          "color": "#0F172A25"
+        },
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 30,
+          "w": 170,
+          "h": 210,
+          "color": "#E0F2FE80",
+          "stroke": "#7DD3FC",
+          "strokeWidth": 2
+        },
+        {
+          "type": "rect",
+          "x": -35,
+          "y": 50,
+          "w": 70,
+          "h": 70,
+          "color": "#FFFFFFB3",
+          "stroke": "#BAE6FD",
+          "strokeWidth": 3,
+          "rotation": 15
+        },
+        {
+          "type": "rect",
+          "x": 30,
+          "y": -10,
+          "w": 65,
+          "h": 65,
+          "color": "#F0F9FFB3",
+          "stroke": "#7DD3FC",
+          "strokeWidth": 3,
+          "rotation": -20
+        },
+        {
+          "type": "rect",
+          "x": -20,
+          "y": -60,
+          "w": 60,
+          "h": 60,
+          "color": "#FFFFFFC8",
+          "stroke": "#BAE6FD",
+          "strokeWidth": 3,
+          "rotation": 35
+        },
+        {
+          "type": "rect",
+          "x": 0,
+          "y": -20,
+          "w": 190,
+          "h": 320,
+          "color": "#38BDF81A",
+          "stroke": "#38BDF866",
+          "strokeWidth": 4
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": -180,
+          "w": 190,
+          "h": 30,
+          "color": "#E0F2FE40",
+          "stroke": "#7DD3FC",
+          "strokeWidth": 4
+        },
+        {
+          "type": "rect",
+          "x": -75,
+          "y": -20,
+          "w": 15,
+          "h": 280,
+          "color": "#FFFFFF80"
+        },
+        {
+          "type": "rect",
+          "x": 65,
+          "y": -20,
+          "w": 8,
+          "h": 280,
+          "color": "#FFFFFF50"
+        },
+        {
+          "type": "circle",
+          "x": -50,
+          "y": 10,
+          "r": 7,
+          "color": "#E0F2FE99",
+          "stroke": "#0284C7",
+          "strokeWidth": 1
+        },
+        {
+          "type": "circle",
+          "x": 40,
+          "y": 70,
+          "r": 9,
+          "color": "#E0F2FE99",
+          "stroke": "#0284C7",
+          "strokeWidth": 1
+        },
+        {
+          "type": "circle",
+          "x": -30,
+          "y": 90,
+          "r": 6,
+          "color": "#E0F2FE99",
+          "stroke": "#0284C7",
+          "strokeWidth": 1
+        },
+        {
+          "type": "circle",
+          "x": 55,
+          "y": -40,
+          "r": 8,
+          "color": "#E0F2FE99",
+          "stroke": "#0284C7",
+          "strokeWidth": 1
+        },
+        {
+          "type": "circle",
+          "x": -60,
+          "y": -80,
+          "r": 10,
+          "color": "#E0F2FE99",
+          "stroke": "#0284C7",
+          "strokeWidth": 1
+        },
+        {
+          "type": "ellipse",
+          "x": 30,
+          "y": -30,
+          "w": 14,
+          "h": 22,
+          "color": "#BAE6FDE6",
+          "stroke": "#0284C7",
+          "strokeWidth": 2,
+          "group": "sliding_drop"
+        }
+      ],
+      "groups": [
+        {
+          "id": "sliding_drop",
+          "x": 0,
+          "y": 0,
+          "motion": [
+            {
+              "time": 0,
+              "dy": 0,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.5,
+              "dy": 90,
+              "ease": "smooth"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "porque o vapor do ar esfria ",
+      "visual": "custom",
+      "composition": "authored",
+      "palette": "thermal-split",
+      "backdrop": {
+        "top": "#FFF7ED",
+        "bottom": "#FFEDD5",
+        "elements": []
+      },
+      "drawing": [
+        {
+          "type": "rect",
+          "x": -200,
+          "y": 0,
+          "w": 220,
+          "h": 900,
+          "color": "#0284C7",
+          "material": {
+            "kind": "linear",
+            "light": "#38BDF8",
+            "dark": "#0369A1",
+            "angle": 90
+          }
+        },
+        {
+          "type": "rect",
+          "x": -70,
+          "y": 0,
+          "w": 40,
+          "h": 900,
+          "color": "#7DD3FC50"
+        },
+        {
+          "type": "rect",
+          "x": -50,
+          "y": 0,
+          "w": 4,
+          "h": 900,
+          "color": "#BAE6FD80"
+        },
+        {
+          "type": "path",
+          "x": -60,
+          "y": -150,
+          "path": [
+            ["M", -60, -150],
+            ["Q", -20, -150, -10, -130]
+          ],
+          "color": "#00000000",
+          "stroke": "#38BDF8",
+          "strokeWidth": 4
+        },
+        {
+          "type": "path",
+          "x": -60,
+          "y": 100,
+          "path": [
+            ["M", -60, 100],
+            ["Q", -20, 100, -10, 120]
+          ],
+          "color": "#00000000",
+          "stroke": "#38BDF8",
+          "strokeWidth": 4
+        },
+        {
+          "type": "circle",
+          "x": 180,
+          "y": -120,
+          "r": 28,
+          "color": "#F97316A0",
+          "group": "vapor_stream_1"
+        },
+        {
+          "type": "circle",
+          "x": 210,
+          "y": -90,
+          "r": 20,
+          "color": "#FB923C80",
+          "group": "vapor_stream_1"
+        },
+        {
+          "type": "circle",
+          "x": 150,
+          "y": -100,
+          "r": 22,
+          "color": "#FDBA74A0",
+          "group": "vapor_stream_1"
+        },
+        {
+          "type": "circle",
+          "x": 120,
+          "y": 80,
+          "r": 32,
+          "color": "#FB923C90",
+          "group": "vapor_stream_2"
+        },
+        {
+          "type": "circle",
+          "x": 160,
+          "y": 110,
+          "r": 24,
+          "color": "#FDBA7480",
+          "group": "vapor_stream_2"
+        },
+        {
+          "type": "circle",
+          "x": 0,
+          "y": -20,
+          "r": 25,
+          "color": "#38BDF8C8",
+          "stroke": "#E0F2FE",
+          "strokeWidth": 3,
+          "group": "cooling_vapor"
+        },
+        {
+          "type": "circle",
+          "x": -20,
+          "y": -10,
+          "r": 12,
+          "color": "#FFFFFFE6",
+          "group": "cooling_vapor"
+        }
+      ],
+      "groups": [
+        {
+          "id": "vapor_stream_1",
+          "x": 0,
+          "y": 0,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 80,
+              "dy": 0,
+              "ease": "linear"
+            },
+            {
+              "time": 2.5,
+              "dx": -110,
+              "dy": 20,
+              "ease": "smooth"
+            }
+          ]
+        },
+        {
+          "id": "vapor_stream_2",
+          "x": 0,
+          "y": 0,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 100,
+              "dy": 0,
+              "ease": "linear"
+            },
+            {
+              "time": 2.5,
+              "dx": -90,
+              "dy": -30,
+              "ease": "smooth"
+            }
+          ]
+        },
+        {
+          "id": "cooling_vapor",
+          "x": 0,
+          "y": 0,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 60,
+              "scale": 0.5,
+              "opacity": 0.3,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.5,
+              "dx": -40,
+              "scale": 1.2,
+              "opacity": 0.95,
+              "ease": "smooth"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "e vira gotinhas no vidro.",
+      "visual": "custom",
+      "composition": "authored",
+      "palette": "water-macro",
+      "backdrop": {
+        "top": "#E0F2FE",
+        "bottom": "#BAE6FD",
+        "elements": []
+      },
+      "drawing": [
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 630,
+          "h": 1120,
+          "color": "#0284C720"
+        },
+        {
+          "type": "path",
+          "x": 0,
+          "y": 0,
+          "path": [
+            ["M", -315, -300],
+            ["L", 315, -100],
+            ["L", 315, 0],
+            ["L", -315, -200],
+            ["Z"]
+          ],
+          "color": "#FFFFFF33"
+        },
+        {
+          "type": "path",
+          "x": 0,
+          "y": 0,
+          "path": [
+            ["M", -315, 100],
+            ["L", 315, 300],
+            ["L", 315, 380],
+            ["L", -315, 180],
+            ["Z"]
+          ],
+          "color": "#FFFFFF20"
+        },
+        {
+          "type": "circle",
+          "x": -180,
+          "y": -280,
+          "r": 18,
+          "color": "#E0F2FEB3",
+          "stroke": "#0284C780",
+          "strokeWidth": 2
+        },
+        {
+          "type": "circle",
+          "x": -175,
+          "y": -283,
+          "r": 5,
+          "color": "#FFFFFFE6"
+        },
+        {
+          "type": "circle",
+          "x": 190,
+          "y": -220,
+          "r": 24,
+          "color": "#E0F2FEB3",
+          "stroke": "#0284C780",
+          "strokeWidth": 2
+        },
+        {
+          "type": "circle",
+          "x": 196,
+          "y": -224,
+          "r": 7,
+          "color": "#FFFFFFE6"
+        },
+        {
+          "type": "circle",
+          "x": -210,
+          "y": 120,
+          "r": 22,
+          "color": "#E0F2FEB3",
+          "stroke": "#0284C780",
+          "strokeWidth": 2
+        },
+        {
+          "type": "circle",
+          "x": 200,
+          "y": 180,
+          "r": 30,
+          "color": "#E0F2FEB3",
+          "stroke": "#0284C780",
+          "strokeWidth": 3
+        },
+        {
+          "type": "circle",
+          "x": -120,
+          "y": 260,
+          "r": 15,
+          "color": "#E0F2FEB3",
+          "stroke": "#0284C780",
+          "strokeWidth": 2
+        },
+        {
+          "type": "circle",
+          "x": 140,
+          "y": -50,
+          "r": 16,
+          "color": "#E0F2FEB3",
+          "stroke": "#0284C780",
+          "strokeWidth": 2
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": 40,
+          "w": 160,
+          "h": 40,
+          "color": "#0369A140",
+          "group": "hero_droplet"
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": 0,
+          "w": 170,
+          "h": 170,
+          "color": "#E0F2FECC",
+          "stroke": "#38BDF8",
+          "strokeWidth": 5,
+          "group": "hero_droplet"
+        },
+        {
+          "type": "ellipse",
+          "x": 0,
+          "y": 20,
+          "w": 130,
+          "h": 110,
+          "color": "#7DD3FC55",
+          "group": "hero_droplet"
+        },
+        {
+          "type": "path",
+          "x": 0,
+          "y": 0,
+          "path": [
+            ["M", -40, -50],
+            ["Q", 0, -70, 40, -50],
+            ["Q", 0, -40, -40, -50],
+            ["Z"]
+          ],
+          "color": "#FFFFFFEE",
+          "group": "hero_droplet"
+        },
+        {
+          "type": "circle",
+          "x": 35,
+          "y": 30,
+          "r": 14,
+          "color": "#FFFFFFB3",
+          "group": "hero_droplet"
+        },
+        {
+          "type": "circle",
+          "x": 70,
+          "y": -60,
+          "r": 25,
+          "color": "#BAE6FDE6",
+          "stroke": "#38BDF8",
+          "strokeWidth": 3,
+          "group": "merging_drop"
+        }
+      ],
+      "groups": [
+        {
+          "id": "hero_droplet",
+          "x": 0,
+          "y": -30,
+          "motion": [
+            {
+              "time": 0,
+              "scale": 0.5,
+              "dy": 0,
+              "ease": "smooth"
+            },
+            {
+              "time": 1.5,
+              "scale": 1,
+              "dy": 0,
+              "ease": "smooth"
+            },
+            {
+              "time": 2.5,
+              "scale": 1.05,
+              "dy": 40,
+              "ease": "smooth"
+            }
+          ]
+        },
+        {
+          "id": "merging_drop",
+          "x": 0,
+          "y": 0,
+          "motion": [
+            {
+              "time": 0,
+              "dx": 30,
+              "dy": -20,
+              "scale": 1,
+              "ease": "smooth"
+            },
+            {
+              "time": 1.2,
+              "dx": -30,
+              "dy": 20,
+              "scale": 0.2,
+              "opacity": 0,
+              "ease": "smooth"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
