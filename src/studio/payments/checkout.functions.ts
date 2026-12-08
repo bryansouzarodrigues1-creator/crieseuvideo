@@ -7,6 +7,9 @@ type PixOrder = { id: string; state: string; pix: string | null; expiresAt: stri
 export type StudioAccess = {
   balance: number;
   hasPaid: boolean;
+  hasTrial: boolean;
+  trialUsed: boolean;
+  invitationsActive: boolean;
   sandbox: boolean;
   offer: { amountCents: number; credits: number } | null;
   order: PixOrder | null;
@@ -17,6 +20,7 @@ export const getStudioAccess = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<StudioAccess> => {
     setResponseHeader("Cache-Control", "private, no-store");
     const { billingDb, billingEnvironment, checkoutOffer } = await import("./billing.server");
+    const { readTrialStatus } = await import('./trialInvites.functions');
     const environment = billingEnvironment();
     const [{ data: access, error }, { data: order, error: orderError }] = await Promise.all([
       billingDb.rpc("csv_editorial_access", { p_user: context.userId, p_environment: environment }),
@@ -32,9 +36,11 @@ export const getStudioAccess = createServerFn({ method: "GET" })
         .maybeSingle(),
     ]);
     if (error || orderError) throw new Error("Não foi possível consultar os créditos.");
+    const trial = await readTrialStatus(context.userId);
     return {
       balance: Number(access?.balance ?? 0),
       hasPaid: access?.hasPaid === true,
+      ...trial,
       sandbox: environment === "sandbox",
       offer: checkoutOffer(),
       order: order

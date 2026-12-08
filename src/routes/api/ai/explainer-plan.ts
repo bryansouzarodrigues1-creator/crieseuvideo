@@ -36,8 +36,14 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
         const beta = !reviewing && !body?.commercial && body?.continuity?.sceneMode === 'short2d';
         const paidScene = reviewing ? null : commercialScene(body?.commercial, script);
         if (beta) {
-          if (!editorialBetaEligible(userId, process.env.ENABLE_EDITORIAL_BETA, process.env.EDITORIAL_BETA_USER_IDS)) {
-            return Response.json({ error: 'O modo 2D rápido está em homologação privada.' }, { status: 403 });
+          let eligible = editorialBetaEligible(userId, process.env.ENABLE_EDITORIAL_BETA, process.env.EDITORIAL_BETA_USER_IDS);
+          if (!eligible && process.env.ENABLE_STUDIO_INVITES === 'true') {
+            const { readTrialStatus } = await import('@/studio/payments/trialInvites.functions');
+            const trial = await readTrialStatus(userId);
+            eligible = trial.invitationsActive && trial.hasTrial;
+          }
+          if (!eligible) {
+            return Response.json({ error: 'O modo 2D rápido exige um código de convite válido.' }, { status: 403 });
           }
           if (body.engine !== '2d' || body.mode !== 'creative' || !isShort2DScript(script)) {
             return Response.json({ error: 'Use 2D rápido com até 60 palavras e 450 caracteres.' }, { status: 400 });

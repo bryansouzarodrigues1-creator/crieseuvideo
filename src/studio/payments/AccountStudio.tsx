@@ -14,6 +14,8 @@ import {
   startStudioPix,
   type StudioAccess,
 } from "./checkout.functions";
+import { redeemStudioTrialCode } from './trialInvites.functions';
+import { INVITE_WHATSAPP_URL } from './trialInvites.shared';
 
 export function AccountStudio({
   StudioApp,
@@ -23,6 +25,8 @@ export function AccountStudio({
   const getAccess = useServerFn(getStudioAccess);
   const startPix = useServerFn(startStudioPix);
   const confirmPix = useServerFn(confirmStudioPix);
+  const redeemTrial = useServerFn(redeemStudioTrialCode);
+  const [trialCode, setTrialCode] = useState('');
   const [access, setAccess] = useState<StudioAccess | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -95,6 +99,20 @@ export function AccountStudio({
   };
 
   const { balance, order, offer, sandbox } = access;
+
+  const redeem = async () => {
+    if (busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await redeemTrial({ data: { code: trialCode } });
+      if (!result.accepted) throw new Error(result.error || 'Código inválido.');
+      setTrialCode('');
+      setNotice('Convite validado. Seu teste foi liberado.');
+      await refresh();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Não foi possível resgatar o convite.');
+    } finally { setBusy(false); }
+  };
   const pix = order?.pix;
   const creditLabel = balance === 1 ? "1 vídeo disponível" : `${balance} vídeos disponíveis`;
   const checkout = (
@@ -166,7 +184,7 @@ export function AccountStudio({
     </div>
   );
 
-  if (!access.hasPaid) {
+  if (!access.hasPaid && !access.hasTrial) {
     return (
       <main className="min-h-dvh grid place-items-center p-6">
         <section className="w-full max-w-md space-y-5">
@@ -175,8 +193,24 @@ export function AccountStudio({
           </a>
           <h1 className="text-3xl font-bold">Ative a criação de vídeos</h1>
           <p className="text-muted-foreground">
-            O estúdio libera a criação assim que o Asaas confirma seu Pix.
+            Peça gratuitamente pelo WhatsApp um código exclusivo para testar um vídeo 2D curto.
           </p>
+          <a className="inline-flex items-center justify-center rounded-md border px-4 py-3 w-full font-medium" href={INVITE_WHATSAPP_URL}
+            target="_blank" rel="noopener noreferrer">
+            Pedir código pelo WhatsApp (+55 85 9 9809-5050)
+          </a>
+          <label className="block text-sm font-medium" htmlFor="trial-code">Recebeu seu código?</label>
+          <input id="trial-code" className="w-full border rounded-md p-3 bg-background" value={trialCode}
+            onChange={event => setTrialCode(event.target.value)} maxLength={128}
+            autoComplete="off" placeholder="CSV-..." />
+          <Button type="button" disabled={busy || !trialCode.trim()} onClick={() => void redeem()}>
+            {busy ? 'Validando…' : 'Ativar meu único vídeo de teste'}
+          </Button>
+          {notice && <p role="status">{notice}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <p className="text-xs text-muted-foreground">Beta: até 60 palavras ou 450 caracteres, um vídeo Motion 2D. MP4 quando suportado; outros navegadores podem exportar WebM. O código não gera o vídeo sozinho.</p>
+          <hr className="border-border"/>
+          <p className="text-sm font-medium">Já quer contratar créditos?</p>
           {checkout}
         </section>
       </main>
@@ -187,8 +221,8 @@ export function AccountStudio({
     <>
       <div className="flex items-center justify-end gap-3 border-b px-4 py-1 text-sm">
         <span>
-          {creditLabel}
-          {sandbox ? " de teste" : ""}
+          {access.hasPaid ? creditLabel : (access.trialUsed ? 'Teste utilizado' : '1 vídeo de teste disponível')}
+          {access.hasPaid && sandbox ? " de teste" : ""}
         </span>
         <Button
           size="sm"
@@ -210,7 +244,7 @@ export function AccountStudio({
           {checkout}
         </DialogContent>
       </Dialog>
-      <StudioApp commercial onCreditSpent={() => void refresh()} />
+      <StudioApp commercial={access.hasPaid} onCreditSpent={() => void refresh()} />
     </>
   );
 }
