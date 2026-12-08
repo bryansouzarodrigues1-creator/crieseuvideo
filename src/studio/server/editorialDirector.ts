@@ -72,7 +72,6 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
   if(singleScene&&raw.scenes.length!==1)return Response.json({error:'A direção precisa conter exatamente uma cena.',code:'invalid_scene_count'},{status:502});
   if(storyboard&&(raw.scenes.length<minimumStoryboardShots(script)||raw.scenes.length>3))
     return Response.json({error:'A direção não dividiu a fala em tomadas distintas.',code:'invalid_storyboard',usage:answer.usage},{status:502});
-  let hasAnimatedShot=false;
   const compositions=new Set<string>();
   for(const scene of raw.scenes){
     if(creative){
@@ -109,7 +108,6 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
         if(compositions.has(signature))
           return Response.json({error:'As tomadas repetiram a mesma ilustração.',code:'repeated_storyboard_art',usage:answer.usage},{status:502});
         compositions.add(signature);
-        hasAnimatedShot ||= hasReadableEditorialAction(art,groups);
         scene.drawing=art;
         scene.stage='immersive';
         scene.camera='static';
@@ -123,8 +121,6 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
     if(!VISUALS.includes(scene.visual)||(scene.visual==="custom"&&!normalizeDrawing(scene.drawing)))
       return Response.json({error:"O Gemini entregou um visual inválido. Nenhum preset foi substituído.",code:"invalid_visual"},{status:502});
   }
-  if(storyboard&&!hasAnimatedShot)
-    return Response.json({error:'O movimento principal não ficou visível nas tomadas.',code:'weak_scene_action',usage:answer.usage},{status:502});
   const plan=normalizePlan(raw,script,aspect);
   const castIssues=actorContinuity(plan.scenes.map(s=>s.drawing??[]));
   if(creative&&castIssues.length)return Response.json({error:'Continuidade de elenco inválida: '+castIssues.join('; '),code:'invalid_cast'},{status:502});
