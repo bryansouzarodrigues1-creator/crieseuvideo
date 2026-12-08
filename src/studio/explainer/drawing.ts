@@ -1,3 +1,4 @@
+import {normalizeDrawingPath,type DrawingPathCommand} from './drawingPath';
 import {normalizeActor,type EditorialActor} from './editorialActor';
 import {normalizeTexture,type SurfaceTexture} from './editorialTextures';
 import {normalizeMaterial,type EditorialMaterial} from './editorialMaterials';
@@ -8,7 +9,7 @@ import {normalizeShapeMotion,type ShapeMotionKey} from './shapeMotion';
  * The AI never makes pixels: it describes primitives and motions, and this code draws them,
  * so any idea in a script (fire, chair, firefighters, hose) costs only text credits.
  */
-export const SHAPE_TYPES = ['circle', 'ellipse', 'rect', 'poly', 'line', 'text', 'star', 'flame', 'person', 'actor', 'car', 'house', 'tree', 'cloud', 'building', 'sun', 'moon', 'heart', 'arrow', 'bubble', 'bust', 'phone', 'laptop', 'pin', 'scale', 'chart', 'coin', 'clock', 'stamp', 'xmark', 'check', 'hand', 'dog', 'cat', 'crowd', 'skyline', 'wallet', 'bill', 'piggybank', 'banknote'] as const;
+export const SHAPE_TYPES = ['circle', 'ellipse', 'rect', 'poly', 'path', 'line', 'text', 'star', 'flame', 'person', 'actor', 'car', 'house', 'tree', 'cloud', 'building', 'sun', 'moon', 'heart', 'arrow', 'bubble', 'bust', 'phone', 'laptop', 'pin', 'scale', 'chart', 'coin', 'clock', 'stamp', 'xmark', 'check', 'hand', 'dog', 'cat', 'crowd', 'skyline', 'wallet', 'bill', 'piggybank', 'banknote'] as const;
 export const SHAPE_ANIMS = ['none', 'pop', 'float', 'flicker', 'spin', 'shake', 'rise', 'fall', 'pulse', 'swing', 'walk', 'rock', 'drive', 'bounce', 'grow', 'zoom', 'orbit'] as const;
 export type ShapeType = (typeof SHAPE_TYPES)[number];
 export type ShapeAnim = (typeof SHAPE_ANIMS)[number];
@@ -17,6 +18,7 @@ export interface Shape {
   x: number; y: number;
   w?: number; h?: number; r?: number;
   points?: [number, number][];
+  path?: DrawingPathCommand[];
   color?: string; stroke?: string;
   rot?: number; text?: string; size?: number;
   mood?: string; anim: ShapeAnim; delay: number;
@@ -49,10 +51,12 @@ export function normalizeDrawing(raw: unknown): Shape[] | undefined {
       ? (o.points as unknown[]).slice(0, 16).filter((p) => Array.isArray(p) && p.length >= 2).map((p: any) => [num(p[0], 0), num(p[1], 0)] as [number, number])
       : undefined;
     if ((type === 'poly' || type === 'line') && (!pts || pts.length < 2)) continue;
+    const path = type === 'path' ? normalizeDrawingPath(o.path) : undefined;
+    if (type === 'path' && !path) continue;
     out.push({
       type, actor, x: num(o.x, 0), y: num(o.y, 0),
       w: num(o.w, 120, 1, 1100), h: num(o.h, 120, 1, 1100), r: num(o.r, 60, 1, 600),
-      points: pts, color: color(o.color), stroke: color(o.stroke),
+      points: pts, path, color: color(o.color), stroke: color(o.stroke),
       rot: num(o.rot, 0, -360, 360), size: num(o.size, 1, 0.2, 3),
       text: typeof o.text === 'string' ? o.text.slice(0, 40) : undefined,
       mood: typeof o.mood === 'string' ? o.mood : undefined,

@@ -1,6 +1,7 @@
 import {drawExplainerFrame} from './render';
 import {sceneDuration,type ExplainerPlan} from './plan';
-export type ReviewIssue={scene:number;code:'empty_art'|'small_art'|'little_motion'|'repeated_background'|'repeated_art';message:string};
+import {storyboardSpans} from './editorialStoryboard';
+export type ReviewIssue={scene:number;code:'empty_art'|'small_art'|'little_motion'|'repeated_background'|'repeated_art'|'repeated_shot';message:string};
 export type FrameMetric={coverage:number;motion:number;action?:number};
 export type EditorialReview={scenes:number;frames:number;metrics:FrameMetric[];issues:ReviewIssue[]};
 const THRESHOLD=30;
@@ -26,7 +27,7 @@ export function frameDifference(a:Uint8ClampedArray,b:Uint8ClampedArray){
 }
 export function firstBlockingEditorialIssue(review: EditorialReview, scene: number) {
  return review.issues.find(issue=>issue.scene===scene&&
-   (issue.code==='empty_art'||issue.code==='small_art'||issue.code==='little_motion'));
+   (issue.code==='empty_art'||issue.code==='small_art'||issue.code==='little_motion'||issue.code==='repeated_shot'));
 }
 
 const maximumChange = (frames: Uint8ClampedArray[]) =>
@@ -41,35 +42,45 @@ export function inspectEditorialFrames(plan:ExplainerPlan):EditorialReview{
  try{
  for(let i=0;i<plan.scenes.length;i++){
   const scene=plan.scenes[i],duration=sceneDuration(scene);
-  const arts:Uint8ClampedArray[]=[],actions:Uint8ClampedArray[]=[];
+  const outlined=plan.engine==='2d'?storyboardSpans(scene,duration):[];
+  const spans=outlined.length?outlined:[{start:0,end:duration}];
   const hasCuts=plan.engine==='2d'&&!!scene.cameraCuts?.length;
-  let middleBack:Uint8ClampedArray|undefined;
-  for(const f of [.2,.5,.8]){
-   const t=start+duration*f;
-   drawExplainerFrame(c,plan,t,'background');
-   const back=c.getImageData(0,0,canvas.width,canvas.height).data;
-   drawExplainerFrame(c,plan,t,'art');
-   const full=c.getImageData(0,0,canvas.width,canvas.height).data;
-   arts.push(extractArt(full,back));report.frames++;
-   if(hasCuts){
-    drawExplainerFrame(c,plan,t,'action');
-    actions.push(extractArt(c.getImageData(0,0,canvas.width,canvas.height).data,back));
-   }
-   if(f===.5)middleBack=back;
-  }
-  const maxCoverage=Math.max(...arts.map(coverage));
-  const motion=maximumChange(arts);
-  const action=hasCuts?maximumChange(actions):undefined;
-  report.metrics.push({coverage:maxCoverage,motion,...(action===undefined?{}:{action})});
   const add=(code:ReviewIssue['code'],message:string)=>report.issues.push({scene:i+1,code,message});
-  if(scene.visual!=='city_night'){
-   if(maxCoverage<.002)add('empty_art','Quase nenhum elemento principal visível nas três amostras.');
-   else if(maxCoverage<(hasCuts ? .06 : .035))add('small_art','A ação principal ficou pequena na tela.');
-   if((action??motion)<(hasCuts ? .008 : .004))add('little_motion','Os objetos quase não mudam entre os quadros.');
+  let middleBack:Uint8ClampedArray|undefined, middleArt:Uint8ClampedArray|undefined;
+  let maxCoverage=0, motion=0, action=0;
+  for(const [shot,span] of spans.entries()){
+   const arts:Uint8ClampedArray[]=[],actions:Uint8ClampedArray[]=[];
+   for(const f of [.2,.5,.8]){
+    const t=start+span.start+(span.end-span.start)*f;
+    drawExplainerFrame(c,plan,t,'background');
+    const back=c.getImageData(0,0,canvas.width,canvas.height).data;
+    drawExplainerFrame(c,plan,t,'art');
+    arts.push(extractArt(c.getImageData(0,0,canvas.width,canvas.height).data,back));
+    report.frames++;
+    if(hasCuts){
+     drawExplainerFrame(c,plan,t,'action');
+     actions.push(extractArt(c.getImageData(0,0,canvas.width,canvas.height).data,back));
+    }
+    if(f===.5)middleBack=back;
+   }
+   const covered=Math.max(...arts.map(coverage)), moved=maximumChange(arts);
+   maxCoverage=Math.max(maxCoverage,covered);
+   motion=Math.max(motion,moved);
+   action=Math.max(action,hasCuts?maximumChange(actions):moved);
+   if(scene.visual!=='city_night'){
+    if(covered<.002)add('empty_art',`Quase nenhum elemento principal visível${outlined.length?' na tomada '+(shot+1):''}.`);
+    else if(covered<(hasCuts ? .06 : .035))add('small_art',`A ação ficou pequena${outlined.length?' na tomada '+(shot+1):''}.`);
+   }
+   if(middleArt&&frameDifference(middleArt,arts[1])<.014)
+    add('repeated_shot',`A tomada ${shot+1} repetiu a composição anterior.`);
+   middleArt=arts[1];
   }
+  report.metrics.push({coverage:maxCoverage,motion,...(hasCuts||outlined.length?{action}:{})});
+  if(scene.visual!=='city_night'&&action<(hasCuts||outlined.length ? .008 : .004))
+   add('little_motion','Os objetos quase não mudam entre os quadros da mesma tomada.');
   if(previousBack&&middleBack&&frameDifference(previousBack,middleBack)<.012)add('repeated_background','Fundo quase igual ao da cena anterior; confirme se há continuidade intencional.');
-  if(previousArt&&maxCoverage>.005&&frameDifference(previousArt,arts[1])<.008)add('repeated_art','Composição principal quase igual à cena anterior.');
-  previousBack=middleBack;previousArt=arts[1];start+=duration;
+  if(previousArt&&middleArt&&maxCoverage>.005&&frameDifference(previousArt,middleArt)<.008)add('repeated_art','Composição principal quase igual à cena anterior.');
+  previousBack=middleBack;previousArt=middleArt;start+=duration;
  }
  return report;
  }finally{canvas.width=1;canvas.height=1;}
