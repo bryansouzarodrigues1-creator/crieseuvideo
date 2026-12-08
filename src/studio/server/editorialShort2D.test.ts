@@ -2,6 +2,7 @@ import {describe,it,expect,vi} from 'vitest';
 import {compileShort2D,isShort2DScript,importShort2DJson} from '../explainer/editorialShort2D';
 import {startEditorialBatch,batchContinuity,acceptEditorialBlock,batchPlan} from '../explainer/editorialBatch';
 import {directEditorialPlan} from './editorialDirector';
+import type {askGeminiForEditorial} from './ai';
 import {sceneActionTime} from '../explainer/plan';
 const script='Você trabalha para ganhar dinheiro. Parte vai para despesas. Quando investe, seu dinheiro pode crescer. O importante é começar com planejamento.';
 const obj=(asset:string,at=0)=>({asset,at,tone:'accent',motion:'grow'});
@@ -16,7 +17,7 @@ describe('launch Motion 2D',()=>{
  it('one call, four different compositions, literal script and reusable shapes',async()=>{
   const b=startEditorialBatch(script,'2d','9:16',{style:'finance'},true);
   expect(b.parts).toEqual([script]);expect(batchContinuity(b).sceneMode).toBe('short2d');
-  const provider=vi.fn(async(_prompt:string,_profile?:'standard'|'short2d')=>answer(raw));
+  const provider=vi.fn(async(_prompt:string,_profile?:Parameters<typeof askGeminiForEditorial>[1])=>answer(raw));
   const res=await directEditorialPlan({mode:'creative',direction:b.direction,continuity:batchContinuity(b)},script,'9:16',false,provider);
   expect(res.status).toBe(200);expect(provider).toHaveBeenCalledTimes(1);expect(provider.mock.calls[0]?.[1]).toBe('short2d');
   const data=await res.json();const p=batchPlan(acceptEditorialBlock(b,data.plan));
