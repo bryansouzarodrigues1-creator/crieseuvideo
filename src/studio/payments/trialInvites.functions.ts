@@ -1,7 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { billingDb, isStudioOperator } from './billing.server';
 
 const enabled = () => process.env.ENABLE_STUDIO_INVITES === 'true';
 export const INVITE_WHATSAPP_NUMBER = '5585998095050';
@@ -24,6 +23,7 @@ export function makeTrialCode() {
 
 export async function readTrialStatus(userId: string) {
   if (!enabled()) return { hasTrial: false, trialUsed: false, invitationsActive: false };
+  const { billingDb } = await import('./billing.server');
   const [trial, use] = await Promise.all([
     billingDb.from('csv_trial_invites').select('code_hash').eq('redeemed_user_id', userId).maybeSingle(),
     billingDb.from('studio_ai_state').select('kind').eq('id', 'editorial-beta:user:' + userId).maybeSingle(),
@@ -37,6 +37,7 @@ export const issueStudioTrialCode = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((value) => z.object({ requestId: z.string().uuid() }).parse(value))
   .handler(async ({ context }) => {
+    const { billingDb, isStudioOperator } = await import('./billing.server');
     if (!enabled() || !isStudioOperator(context.userId))
       return { error: 'A emissão de convites está desativada ou você não é administrador.' };
     const code = makeTrialCode();
@@ -55,6 +56,7 @@ export const redeemStudioTrialCode = createServerFn({ method: 'POST' })
   .inputValidator((value) => z.object({ code: z.string().min(1).max(128) }).parse(value))
   .handler(async ({ context, data }) => {
     if (!enabled()) return { error: 'Convites ainda não disponíveis.' };
+    const { billingDb } = await import('./billing.server');
     const code = normalizeTrialCode(data.code);
     if (!code) return { error: 'Formato do código inválido.' };
     const hash = await digestTrialCode(code);
