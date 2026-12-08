@@ -1,4 +1,4 @@
-name: CrieSeuVideo | revisão visual do cliente 2D
+name: CrieSeuVideo | tomadas 2D no fluxo do cliente
 on:
   push:
     branches: [qa/qualidade-cliente-2d-20261207]
@@ -11,7 +11,7 @@ jobs:
   video:
     if: github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,11 +28,23 @@ jobs:
           bun install --frozen-lockfile
           npm install --prefix "$CSV_QA_DEPS" --ignore-scripts --no-audit --no-fund playwright@1.57.0 @electric-sql/pglite@0.3.14
           node "$CSV_QA_DEPS/node_modules/playwright/cli.js" install chromium
-      - name: Use the customer studio with a sandbox wallet and one real Gemini request
+      - name: Prepare the studio's optional local narrator
+        id: alex
+        continue-on-error: true
+        working-directory: labs/alex-browser
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run prepare
+          mkdir -p public/models
+          curl --fail --location --retry 1 --max-time 120 'https://huggingface.co/litert-community/Kokoro-82M/resolve/5d1501fdcec28c65d5136aacd6c6c4a1d36d666a/kokoro_int8_fp16.litertlm' -o public/models/kokoro_int8_fp16.litertlm
+          printf '%s\n' 'e7b931ee5d4b7104012a838c9eee240d19ea69cb3ca269041a3274f83dbb7fa1  public/models/kokoro_int8_fp16.litertlm' | sha256sum -c -
+          node prepare-studio.mjs
+      - name: Generate, review rendered shots and download through the studio
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_EDITORIAL_MODEL: gemini-3.6-flash
           ASAAS_ENV: sandbox
+          CSV_QA_ALEX: ${{ steps.alex.outcome }}
           CSV_QA_DEPS: /tmp/csv-customer-qa-deps
           PLAYWRIGHT_BROWSERS_PATH: /tmp/csv-customer-qa-browser
           SUPABASE_URL: http://127.0.0.1:4319
@@ -52,28 +64,21 @@ jobs:
             sleep 1
           done
           node scripts/cliente-2d-qa/browser.mjs
-      - name: Verify download and prepare compatible Android file
-        run: |
-          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg; fi
-          folder=tmp/cliente-2d
-          if [ -f "$folder/exportado.mp4" ]; then
-            cp "$folder/exportado.mp4" "$folder/Copo_com_Gelo_2D_Revisado.mp4"
-          else
-            ffmpeg -hide_banner -loglevel error -i "$folder/exportado.webm" -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p -movflags +faststart "$folder/Copo_com_Gelo_2D_Revisado.mp4"
-          fi
-          ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,r_frame_rate:format=duration -of json "$folder/Copo_com_Gelo_2D_Revisado.mp4" | tee "$folder/media.json"
       - name: Archive the video and its generation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fluxo-cliente-2d-revisado
+          name: fluxo-cliente-2d-storyboard
           retention-days: 2
           if-no-files-found: warn
           path: |
-            tmp/cliente-2d/Copo_com_Gelo_2D_Revisado.mp4
+            tmp/cliente-2d/exportado.mp4
             tmp/cliente-2d/exportado.webm
             tmp/cliente-2d/direcao.json
             tmp/cliente-2d/provider.json
-            tmp/cliente-2d/media.json
+            tmp/cliente-2d/revisao.json
+            tmp/cliente-2d/voz.json
             tmp/cliente-2d/quality.json
-            tmp/cliente-2d/gemini-scene.json
+            tmp/cliente-2d/gemini-direction.json
+            tmp/cliente-2d/gemini-review.json
+            tmp/cliente-2d/tomada-*.jpg

@@ -21,6 +21,8 @@ import {assembleEditorialNarration} from './editorialNarration';
 import { buildEditorialVoiceTrack, preferredNarrationVoice } from './voice';
 import { drawExplainerFrame, drawOverlay } from './render';
 import { firstBlockingEditorialIssue, inspectEditorialFrames,type EditorialReview } from './editorialReview';
+import { allEditorialShots } from './editorialStoryboard';
+import { storyboardFramePairs } from './storyboardFrames';
 import { previewEditorialRepair,type RepairPreview } from './editorialRepairPreview';
 import { detectCues } from './keywords';
 import type { Toon3D } from './toon3d';
@@ -552,9 +554,32 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
       const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: requestText, aspect, engine, mode, commercial: commercialRequest, direction:requestedDirection, continuity:work?batchContinuity(work):undefined, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Falha ao criar.');
-      const accepted=work?acceptEditorialBlock(work,data.plan):null;
+      let directedPlan: ExplainerPlan = data.plan;
+      let reviewNote: string | undefined;
+      if(commercialRequest?.engine==='2d'&&commercialRequest.scene===1&&!replacePending&&directedPlan.scenes[0]?.shots){
+        setNote('Conferindo as tomadas que saíram na tela…');
+        try{
+          const reviewResponse=await fetch('/api/ai/explainer-plan',{
+            method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionData.session.access_token},
+            body:JSON.stringify({action:'reviewStoryboard',script:requestText,engine,aspect,commercial:commercialRequest,
+              direction:requestedDirection,continuity:work?batchContinuity(work):undefined,images:storyboardFramePairs(directedPlan)}),
+          });
+          const reviewed=await reviewResponse.json();
+          if(!reviewResponse.ok||typeof reviewed.review?.summary!=='string')throw Error(reviewed.error||'Revisão inválida.');
+          if(reviewed.plan){
+            const candidate:ExplainerPlan=reviewed.plan;
+            const issue=firstBlockingEditorialIssue(inspectEditorialFrames(candidate),1);
+            if(issue)throw Error(issue.message);
+            directedPlan=candidate;
+          }
+          reviewNote=reviewed.review.changed?'O Gemini revisou e ajustou as tomadas.':'O Gemini conferiu os quadros da prévia.';
+        }catch{
+          reviewNote='A revisão automática não concluiu. Confira a prévia antes de aprovar.';
+        }
+      }
+      const accepted=work?acceptEditorialBlock(work,directedPlan):null;
       const incomplete=!!accepted&&accepted.plans.length<accepted.parts.length;
-      const merged=accepted?batchPlan(accepted):data.plan;
+      const merged=accepted?batchPlan(accepted):directedPlan;
       const track = trackRef.current;
       const generatedPlan:ExplainerPlan=track&&!incomplete ? fitToTrack(merged, track.duration) : merged;
       setBatch(accepted);
@@ -566,11 +591,11 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
       if(engine!=='3d')try{
         const report=inspectEditorialFrames({...generatedPlan,engine});
         setReview({plan:generatedPlan,engine,report});
-        if(commercialAuto2D&&generatedPlan.scenes.at(-1)?.cameraCuts){
+        if(commercialAuto2D&&(generatedPlan.scenes.at(-1)?.cameraCuts||generatedPlan.scenes.at(-1)?.shots)){
           blockingIssue=firstBlockingEditorialIssue(report,generatedPlan.scenes.length)?.message;
         }
       }catch{setReview(null);}
-      for (const sc of data.plan.scenes as ExplainerPlan['scenes']) if (sc.visual === 'custom' && sc.drawing?.length) addToVault(sc.text, sc.drawing);
+      for (const sc of directedPlan.scenes.flatMap(allEditorialShots)) if (sc.visual === 'custom' && sc.drawing?.length) addToVault(sc.text, sc.drawing);
       setVaultCount(listVault().length);
       setGenId(null); setRated(null); setReason('');
       if(accepted){
@@ -579,7 +604,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
         setNote(blockingIssue
           ? blockingIssue+' Use Refazer esta cena.'
           : accepted.sceneMode === 'short2d' ? 'Vídeo 2D criado. Confira a prévia e aprove para baixar.'
-          : `Cena ${accepted.plans.length} de ${accepted.parts.length} pronta para sua avaliação.`);
+          : reviewNote??`Cena ${accepted.plans.length} de ${accepted.parts.length} pronta para sua avaliação.`);
         return;
       }
       authorizedFetch('/api/ai/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'log', script: text, plan: merged, engine, keywords: detectCues(text).map((c) => c.tag) }) })
@@ -614,7 +639,7 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
   const jumpTo = (i: number) => seek(sceneStart(plan, i) + 0.6);
   const currentReview=review?.plan===plan&&review.engine===engine?review.report:null;
   const commercialAuto2D=commercial&&engine==='2d';
-  const shouldCheckPendingScene=commercialAuto2D&&pending&&!!plan.scenes.at(-1)?.cameraCuts;
+  const shouldCheckPendingScene=commercialAuto2D&&pending&&!!(plan.scenes.at(-1)?.cameraCuts||plan.scenes.at(-1)?.shots);
   const pendingSceneIssue=shouldCheckPendingScene&&currentReview
     ? firstBlockingEditorialIssue(currentReview,plan.scenes.length)
     : undefined;

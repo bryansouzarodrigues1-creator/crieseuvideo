@@ -93,28 +93,33 @@ await new Promise((resolve, reject) => {
 });
 
 const providerFetch = globalThis.fetch;
-let geminiCalls = 0;
+const providerCalls = [];
 globalThis.fetch = async (input, options) => {
   const url = new URL(typeof input === 'string' ? input : input.url ?? input.href);
   if (url.origin === 'https://generativelanguage.googleapis.com') {
-    if (options?.method !== 'POST' || !url.pathname.endsWith(':generateContent') || geminiCalls !== 0) {
-      throw new Error('O teste autoriza uma única geração do Gemini.');
+    if (options?.method !== 'POST' || !url.pathname.endsWith(':generateContent')) {
+      throw new Error('A prova só usa geração editorial do Gemini.');
     }
-    geminiCalls++;
+    const sent = JSON.parse(options.body);
+    const imageCount = sent.contents?.[0]?.parts?.filter(part => part.inlineData)?.length ?? 0;
+    const stage = imageCount ? 'review' : 'direction';
+    if (providerCalls.some(call => call.stage === stage) || providerCalls.length >= 2) {
+      throw new Error('A prova autoriza uma direção e uma revisão visual.');
+    }
+    const call = {stage, imageCount, status:0};
+    providerCalls.push(call);
     try {
       const response = await providerFetch(input, options);
-      await writeFile('tmp/cliente-2d/provider.json', JSON.stringify({ real: true, calls: geminiCalls, status: response.status }));
-
+      call.status = response.status;
       if (response.ok) {
         const result = await response.clone().json();
         const parts = result.candidates?.[0]?.content?.parts ?? [];
-        const scene = parts.filter((part) => !part.thought && typeof part.text === 'string').map((part) => part.text).join('');
-        await writeFile('tmp/cliente-2d/gemini-scene.json', scene);
+        const scene = parts.filter(part => !part.thought && typeof part.text === 'string').map(part => part.text).join('');
+        await writeFile(`tmp/cliente-2d/gemini-${stage}.json`, scene);
       }
       return response;
-    } catch (error) {
-      await writeFile('tmp/cliente-2d/provider.json', JSON.stringify({ real: true, calls: geminiCalls, error: error.name }));
-      throw error;
+    } finally {
+      await writeFile('tmp/cliente-2d/provider.json', JSON.stringify({real:true,calls:providerCalls}));
     }
   }
   if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {

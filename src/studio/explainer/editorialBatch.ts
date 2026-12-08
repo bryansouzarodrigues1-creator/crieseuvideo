@@ -1,6 +1,7 @@
 import type {ExplainerPlan} from './plan';
 import {isShort2DScript} from './editorialShort2D';
 import {actorContinuity} from './editorialActor';
+import {allEditorialShots} from './editorialStoryboard';
 import {normalizeDirection,type EditorialDirection} from './editorialDirection';
 
 export const MAX_BLOCK_WORDS=32;
@@ -72,7 +73,7 @@ export function acceptEditorialBlock(batch:EditorialBatch,plan:ExplainerPlan):Ed
  if(previous&&(batch.sceneMode==='single'||plan.styleResolved)&&previous!==plan.styleResolved)throw Error('O estilo artístico mudou entre os blocos.');
  const scenes=[...batch.plans.flatMap(p=>p.scenes),...plan.scenes];
  if(scenes.length>40)throw Error('O projeto ultrapassou 40 cenas.');
- const issues=actorContinuity(scenes.map(s=>s.drawing??[]));
+ const issues=actorContinuity(scenes.flatMap(allEditorialShots).map(s=>s.drawing??[]));
  if(issues.length)throw Error('A identidade dos personagens mudou: '+issues.join('; '));
  return {...batch,plans:[...batch.plans,plan]};
 }
@@ -83,6 +84,6 @@ export function batchPlan(batch:EditorialBatch):ExplainerPlan{
 export function batchContinuity(batch:EditorialBatch){
  const first=batch.plans[0],last=batch.plans.at(-1)?.scenes.at(-1);
  const actors=new Map<string,unknown>();
- for(const p of batch.plans)for(const s of p.scenes)for(const shape of s.drawing??[])if(shape.actor)actors.set(shape.actor.id,{id:shape.actor.id,style:shape.actor.style});
+ for(const p of batch.plans)for(const s of p.scenes.flatMap(allEditorialShots))for(const shape of s.drawing??[])if(shape.actor)actors.set(shape.actor.id,{id:shape.actor.id,style:shape.actor.style});
  return {sceneMode:batch.sceneMode,index:batch.plans.length+1,total:batch.parts.length,style:first?.styleResolved,summary:first?.styleSummary,previousText:last?.text,previousBackdrop:last?.backdrop?{top:last.backdrop.top,bottom:last.backdrop.bottom}:undefined,actors:[...actors.values()].slice(0,12)};
 }

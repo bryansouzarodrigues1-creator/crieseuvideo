@@ -170,3 +170,56 @@ describe('automatic 2D direction through the customer route', () => {
     expect(director).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('customer storyboard', () => {
+  const body = {continuity:{sceneMode:'storyboard'}};
+  const speech = 'A ponte abriu para o barco passar. Depois fechou.';
+  const firstShot = {
+    ...scene('A ponte abriu para o barco passar.'),
+    drawing: [
+      {type:'path',path:[['M',-120,90],['L',140,90],['Q',100,140,0,155],['L',-95,145],['Z']],
+        color:'#4A779C',motion:[{time:0},{time:3,dx:132}]},
+      {type:'rect',x:0,y:185,w:560,h:75,color:'#68B4D2'},
+    ],
+  };
+  const lastShot = {
+    ...scene('Depois fechou.'),
+    drawing: [
+      {type:'rect',x:0,y:90,w:210,h:120,color:'#FBE1C0'},
+      {type:'rect',x:-120,y:15,w:110,h:190,color:'#B07042',motion:[{time:0},{time:2.8,rotation:65}]},
+    ],
+  };
+
+  it('keeps one billing and narration block with distinct fixed compositions', async () => {
+    const result = await directEditorialPlan(body,speech,'9:16',false,async()=>answer({scenes:[firstShot,lastShot]}));
+    expect(result.status).toBe(200);
+    const {plan} = await result.json();
+    const {storyboardSpans,storyboardShotAt} = await import('@/studio/explainer/editorialStoryboard');
+    expect(plan.scenes).toHaveLength(1);
+    expect(plan.scenes[0].text).toBe(speech);
+    expect(plan.scenes[0].shots).toMatchObject([
+      {stage:'immersive',text:firstShot.text,drawing:[{type:'path'},{type:'rect'}]},
+      {stage:'immersive',text:lastShot.text},
+    ]);
+    const narrated = {...plan.scenes[0],voice:{duration:5,start:0,end:5,continuousTrack:true}};
+    const spans = storyboardSpans(narrated);
+    expect(spans[1].end).toBe(5);
+    expect(spans[1].start).toBeGreaterThan(0);
+    expect(storyboardShotAt(narrated,spans[1].start,5)?.shot.text).toBe(lastShot.text);
+  });
+
+  it('refuses copied art and validates the literal script in a visual replacement', async () => {
+    const repeat = await directEditorialPlan(body,speech,'9:16',false,async()=>answer({
+      scenes:[firstShot,{...firstShot,text:lastShot.text}],
+    }));
+    expect((await repeat.json()).code).toBe('repeated_storyboard_art');
+    const {reviewStoryboardDraft} = await import('./editorialStoryboardReview');
+    const inspector=vi.fn(async()=>answer({
+      assessment:'revise',summary:'Mostra o barco avançando antes do fechamento.',scenes:[firstShot,lastShot],
+    }));
+    const reviewed = await reviewStoryboardDraft({...body,images:['/9j/AAAA','/9j/BBBB']},speech,'9:16',inspector);
+    expect(reviewed.status).toBe(200);
+    expect((await reviewed.json()).review.changed).toBe(true);
+    expect(inspector).toHaveBeenCalledTimes(1);
+  });
+});

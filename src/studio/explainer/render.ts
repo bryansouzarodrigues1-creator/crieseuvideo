@@ -10,7 +10,8 @@ import {sampleShapeMotion} from './shapeMotion';
 import { ExplainerPlan, ExplainerScene, sceneAt, wordAt, words, sceneActionTime, Mood, MOODS } from './plan';
 import type { Shape } from './drawing';
 import { drawSetting } from './settings';
-import { laidOut, foregroundExtent } from './layout';
+import { laidOut, foregroundExtent, shapeBox } from './layout';
+import { storyboardShotAt } from './editorialStoryboard';
 import { frameZones, fitScale, centerIn, padRect, scaleRect, MAX_CAPTION_LINES, type FrameZones, type Rect } from './safeZone';
 
 const PAL: Record<string, [string, string]> = {
@@ -421,6 +422,23 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
       case 'circle': c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); surface({x:-r,y:-r,w:2*r,h:2*r}); break;
       case 'ellipse': c.beginPath(); c.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); surface({x:-w/2,y:-h/2,w,h}); break;
       case 'rect': rr(c, -w / 2, -h / 2, w, h, Math.min(w, h) * 0.08); surface({x:-w/2,y:-h/2,w,h}); break;
+      case 'path': {
+        c.beginPath();
+        const x = (v: number) => (v - sh.x) * u;
+        const y = (v: number) => (v - sh.y) * u;
+        for (const command of sh.path ?? []) {
+          switch (command[0]) {
+            case 'M': c.moveTo(x(command[1]), y(command[2])); break;
+            case 'L': c.lineTo(x(command[1]), y(command[2])); break;
+            case 'Q': c.quadraticCurveTo(x(command[1]), y(command[2]), x(command[3]), y(command[4])); break;
+            case 'C': c.bezierCurveTo(x(command[1]), y(command[2]), x(command[3]), y(command[4]), x(command[5]), y(command[6])); break;
+            case 'Z': c.closePath(); break;
+          }
+        }
+        const box = shapeBox(sh);
+        surface({x:x(box.x0),y:y(box.y0),w:(box.x1-box.x0)*u,h:(box.y1-box.y0)*u});
+        break;
+      }
       case 'poly': case 'line': {
         const pts = sh.points || []; c.beginPath();
         pts.forEach(([px, py], k) => { const X = (px - sh.x) * u, Y = (py - sh.y) * u; k ? c.lineTo(X, Y) : c.moveTo(X, Y); });
@@ -489,7 +507,17 @@ export function drawExplainerFrame(c: CanvasRenderingContext2D, plan: ExplainerP
     c.fillStyle=(PAL[at?.scene.palette??'purple']??PAL.purple)[1]; c.fillRect(0,0,w,h);
     if (!at) { sunburst(c, w, h, PAL.purple, t); return; }
     const { scene, local, index, duration } = at;
-    // Keep the editorial frame stable, especially at cuts and on export.
+    const shot = plan.engine === '2d' && storyboardShotAt(scene, local, duration);
+    if (shot) {
+      drawSceneFrame(c, shot.shot, local-shot.start, index, shot.end-shot.start, w, h, u, t,
+        false, pass==='full' ? 'art' : pass, true);
+      if (pass === 'full') {
+        const zones = frameZones(w, h, false);
+        drawCaptionScrim(c, w, h, zones);
+        caption(c, scene, local, zones, u);
+      }
+      return;
+    }
     drawSceneFrame(c, scene, local, index, duration, w, h, u, t, plan.engine==='2.5d',pass);
   } finally { c.restore(); }
 }
@@ -665,7 +693,15 @@ function drawMotion2DBackdrop(c:CanvasRenderingContext2D,scene:ExplainerScene,w:
  }finally{c.restore();}
 }
 
-function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, index: number, duration: number, w: number, h: number, u: number, t: number, depth=false,pass:EditorialRenderPass='full') {
+function drawCaptionScrim(c: CanvasRenderingContext2D, w: number, h: number, z: FrameZones) {
+  const scrim=c.createLinearGradient(0,z.caption.y0-h*.08,0,h);
+  scrim.addColorStop(0,'rgba(0,0,0,0)');
+  scrim.addColorStop(.6,'rgba(0,0,0,.55)');
+  scrim.addColorStop(1,'rgba(0,0,0,.7)');
+  c.fillStyle=scrim;c.fillRect(0,z.caption.y0-h*.08,w,h-z.caption.y0+h*.08);
+}
+
+function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, index: number, duration: number, w: number, h: number, u: number, t: number, depth=false,pass:EditorialRenderPass='full',storyboard=false) {
   if(!depth&&scene.motion2d===true&&scene.backdrop)drawMotion2DBackdrop(c,scene,w,h);
   else if(scene.backdrop)drawEditorialBackdrop(c,scene.backdrop,w,h);
   else if (scene.visual === 'city_night') city(c, w, h, u, local); else if (!scene.setting || !drawSetting(c, scene.setting, w, h, t)) sunburst(c, w, h, PAL[scene.palette] || PAL.orange, t);
@@ -676,23 +712,19 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   const portrait = h > w, k = !depth&&(scene.motion2d===true||cuts)?Infinity:portrait ? 1.15 : 0.9;
   const outerLabel = !!scene.label && !LABEL_IN_PROP.has(scene.visual);
   const z = frameZones(w, h, outerLabel);
-  if(depth&&scene.visual==='custom'&&scene.composition==='authored'&&scene.stage==='immersive'){
+  if((depth||storyboard)&&scene.visual==='custom'&&scene.composition==='authored'&&scene.stage==='immersive'){
     // A single full-frame world for scenery, actors and all linked objects.
     // Do not shrink the world to accommodate distant scenery or motion bounds.
     const pose=immersiveStagePose(w,h);
     c.save();
     c.beginPath();c.rect(0,0,w,h);c.clip();
     c.translate(pose.x,pose.y);
-    drawHero(c,scene,local,t,pose.unit,talk,wd?.since??1,true,duration);
+    drawHero(c,scene,local,t,pose.unit,talk,wd?.since??1,depth,duration);
     c.restore();
     if(pass==='art'||pass==='action')return;
     // Subtle gradient scrim, not a rectangular card: readability without
     // breaking the image. Keep captions in the original platform-safe zone.
-    const scrim=c.createLinearGradient(0,z.caption.y0-h*.08,0,h);
-    scrim.addColorStop(0,'rgba(0,0,0,0)');
-    scrim.addColorStop(.6,'rgba(0,0,0,.55)');
-    scrim.addColorStop(1,'rgba(0,0,0,.7)');
-    c.fillStyle=scrim;c.fillRect(0,z.caption.y0-h*.08,w,h-z.caption.y0+h*.08);
+    drawCaptionScrim(c, w, h, z);
     if(outerLabel)badge(c,scene.label!.toUpperCase(),w/2,(z.label.y0+z.label.y1)/2,u,pop(local,.5),0,'#FFFFFF');
     caption(c,scene,local,z,u);
     return;
