@@ -103,7 +103,9 @@ export async function directEditorialPlan(body: {mode?:unknown;gallery?:unknown;
         delete scene.framing;
       }else delete scene.cameraCuts;
       if(storyboard){
-        const art=shapes!.filter(shape=>shape.type!=='text');
+        const art=shapes!.filter(shape=>shape.type!=='text').map(shape=>({
+          ...shape, strokeWidth:shape.strokeWidth??0,
+        }));
         const signature=JSON.stringify(art.map(({motion: _motion, ...shape})=>shape));
         if(compositions.has(signature))
           return Response.json({error:'As tomadas repetiram a mesma ilustração.',code:'repeated_storyboard_art',usage:answer.usage},{status:502});
