@@ -2,16 +2,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
-const enabled = () => process.env.ENABLE_STUDIO_INVITES === 'true';
-export const INVITE_WHATSAPP_NUMBER = '5585998095050';
-export const INVITE_WHATSAPP_URL =
-  'https://wa.me/5585998095050?text=' +
-  encodeURIComponent('Olá! Comentei ROBÔ e quero um código de teste do CrieSeuVídeo.');
+import { normalizeTrialCode } from './trialInvites.shared';
 
-export function normalizeTrialCode(value: string) {
-  const code = value.trim().toUpperCase();
-  return /^CSV-[A-F0-9]{32}$/.test(code) ? code : null;
-}
+const enabled = () => process.env.ENABLE_STUDIO_INVITES === 'true';
 export async function digestTrialCode(code: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
   return Array.from(new Uint8Array(hash), (v) => v.toString(16).padStart(2, '0')).join('');
