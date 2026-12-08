@@ -73,6 +73,7 @@ export async function runPaidEditorialAttempt(
   scene: NonNullable<ReturnType<typeof commercialScene>>,
   kind: "direction" | "voice",
   generate: () => Promise<Response>,
+  {preview = false}: {preview?: boolean} = {},
 ) {
   const digest = await crypto.subtle.digest(
     "SHA-256",
@@ -114,10 +115,11 @@ export async function runPaidEditorialAttempt(
       p_attempt: reservation.attemptId,
       p_scene: scene.scene,
       p_kind: kind,
-      p_success: response.ok,
+      // A static draft releases the reservation before the animation request.
+      p_success: response.ok && !preview,
     },
   );
-  if (finishError || (response.ok && !completed)) return unavailable();
+  if (finishError || (response.ok && !preview && !completed)) return unavailable();
   return response;
 }
 

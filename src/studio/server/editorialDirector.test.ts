@@ -237,3 +237,35 @@ describe('customer storyboard', () => {
     expect(inspector).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('artwork and motion are separate stages', () => {
+  it('preserves the authored geometry and adds motion only to accepted targets', async () => {
+    const text = 'O barquinho virou na corrente.';
+    const original = {
+      ...scene(text),
+      drawing:[
+        {type:'rect',x:0,y:137,w:540,h:220,color:'#2B797D',anim:'shake'},
+        {type:'path',group:'barco',color:'#F8DEAD',motion:[{time:0},{time:20,dy:90}],
+         path:[['M',-90,0],['L',90,0],['Q',45,55,0,66],['L',-90,0],['Z']]},
+        {type:'poly',group:'barco',color:'#C4A471',points:[[0,-90],[-60,0],[65,0]]},
+      ],
+      groups:[{id:'barco',motion:[{time:0},{time:12,dx:120}]}],
+    };
+    const raw=await directEditorialPlan({continuity:{sceneMode:'artwork'}},text,'9:16',false,async()=>answer({scenes:[original]}));
+    expect(raw.status).toBe(200);
+    const {plan}=await raw.json();
+    const shot=plan.scenes[0].shots[0];
+    expect(shot.drawing.every((shape: {anim:string;motion?:unknown})=>shape.anim==='none'&&!shape.motion)).toBe(true);
+    expect(shot.groups[0].motion).toHaveLength(1);
+    const {animateEditorialArtwork}=await import('./editorialArtwork');
+    const motion={shot:0,target:'grupo:barco',keys:[{time:0},{time:2,rotation:45,dy:72}]};
+    const animated=animateEditorialArtwork(plan,[motion]);
+    const moved=animated.scenes[0].shots![0];
+    expect(moved.drawing).toEqual(shot.drawing);
+    expect(moved.backdrop).toEqual(shot.backdrop);
+    expect(moved.groups![0].motion).toHaveLength(2);
+    expect(shot.groups[0].motion).toHaveLength(1);
+    expect(()=>animateEditorialArtwork(plan,[{...motion,target:'grupo:inexistente'}])).toThrow('não existe');
+    expect(()=>animateEditorialArtwork(plan,[{...motion,keys:[{time:0},{time:6,dy:80}]}])).toThrow('inválida');
+  });
+});
