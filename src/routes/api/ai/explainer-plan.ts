@@ -1,6 +1,7 @@
 import {directionPrompt} from '@/studio/explainer/editorialDirection';
 import {directEditorialPlan} from '@/studio/server/editorialDirector';
 import {reviewStoryboardDraft} from '@/studio/server/editorialStoryboardReview';
+import {directArtworkMotion,sealEditorialArtwork,verifyEditorialArtwork} from '@/studio/server/editorialArtwork';
 import { ACTOR_GUIDE, GRIP_GUIDE } from "@/studio/explainer/editorialActor";
 import { TEXTURE_GUIDE } from "@/studio/explainer/editorialTextures";
 import { MATERIAL_GUIDE } from "@/studio/explainer/editorialMaterials";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
         const body = parseJson(rawBody);
         const reviewing=body?.action==="review";
         const reviewingStoryboard=body?.action==="reviewStoryboard";
+        const animatingArtwork=body?.action==="animateArtwork";
         if(reviewing&&(!isStudioOperator(user.id)||process.env.ENABLE_GEMINI_EDITORIAL_REVIEW!=="true"))return Response.json({error:"Revisão Gemini ainda desativada. A revisão local continua disponível."},{status:403});
         const script = typeof body?.script === "string" ? body.script.trim() : "";
         if(script.length < 4 || script.length > 1500)
@@ -55,6 +57,13 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
         }
         if (reviewingStoryboard && (!paidScene || paidScene.engine !== '2d' || paidScene.scene !== 1)) {
           return Response.json({error:'A revisão automática faz parte da primeira cena Motion 2D do projeto.'},{status:400});
+        }
+        const firstMotion2D=paidScene?.engine==='2d'&&paidScene.scene===1;
+        const artworkPreview=!!(firstMotion2D&&!animatingArtwork&&!reviewingStoryboard&&body.artworkFirst===true);
+        const artworkIdentity=paidScene&&{user:userId,project:paidScene.projectId,scene:paidScene.scene};
+        if(animatingArtwork&&(!firstMotion2D||!artworkIdentity||body.artwork?.scenes?.[0]?.text!==script||
+          body.artwork.aspect!==paidScene.aspect||!await verifyEditorialArtwork(artworkIdentity,body.artwork,body.artworkSeal))){
+          return Response.json({error:'A ilustração deste projeto precisa ser gerada novamente.',code:'invalid_artwork_seal'},{status:400});
         }
         if (active.has(userId) || active.size >= 3) {
           return Response.json({ error: 'Já há direção em andamento. Tente novamente em instantes.' }, { status: 429 });
@@ -115,30 +124,37 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
           }
           if (!paidScene) return await directEditorialPlan(body,script,aspect,depth);
           const continuity = {
-            ...body.continuity, sceneMode: paidScene.engine==='2d'?'storyboard':'single', index: paidScene.scene, total: paidScene.scenes.length,
+            ...body.continuity, sceneMode: artworkPreview?'artwork':paidScene.engine==='2d'?'storyboard':'single', index: paidScene.scene, total: paidScene.scenes.length,
           };
           return await runPaidEditorialAttempt(userId, paidScene, 'direction', async () => {
             const startedAt = Date.now();
             let model: string | undefined;
             let usage: Awaited<ReturnType<typeof askGeminiForEditorial>>['usage'];
             const inputs={...body, mode:'creative', continuity};
-            const result = reviewingStoryboard
-              ? await reviewStoryboardDraft(inputs, script, aspect, async (prompt, images) => {
-                  const answer=await askGeminiForEditorialReview(prompt,images,'storyboard');
-                  ({model,usage}=answer);
-                  return answer;
-                })
+            const inspect: typeof askGeminiForEditorialReview = async (prompt, images) => {
+              const answer=await askGeminiForEditorialReview(prompt,images,'storyboard');
+              ({model,usage}=answer);
+              return answer;
+            };
+            const result = animatingArtwork
+              ? await directArtworkMotion(body.artwork,body.images,inspect)
+              : reviewingStoryboard
+              ? await reviewStoryboardDraft(inputs,script,aspect,inspect)
               : await directEditorialPlan(inputs, script, aspect, depth, async (prompt, profile) => {
                   const answer=await askGeminiForEditorial(prompt,profile);
                   ({model,usage}=answer);
                   return answer;
                 });
             console.info('editorial_usage', {
-              kind: reviewingStoryboard?'storyboard_review':'direction', environment: billingEnvironment(), project: paidScene.projectId,
+              kind: artworkPreview?'artwork':animatingArtwork?'artwork_motion':reviewingStoryboard?'storyboard_review':'direction', environment: billingEnvironment(), project: paidScene.projectId,
               scene: paidScene.scene, model, status: result.status, elapsedMs: Date.now() - startedAt, ...usage,
             });
+            if(artworkPreview&&result.ok&&artworkIdentity){
+              const data=await result.json();
+              return Response.json({...data,artworkSeal:await sealEditorialArtwork(artworkIdentity,data.plan)});
+            }
             return result;
-          });
+          },{preview:artworkPreview});
 
         } finally {active.delete(userId);}
       }

@@ -22,7 +22,7 @@ import { buildEditorialVoiceTrack, preferredNarrationVoice } from './voice';
 import { drawExplainerFrame, drawOverlay } from './render';
 import { firstBlockingEditorialIssue, inspectEditorialFrames,type EditorialReview } from './editorialReview';
 import { allEditorialShots } from './editorialStoryboard';
-import { storyboardFramePairs } from './storyboardFrames';
+import { storyboardArtworkFrames,storyboardFramePairs } from './storyboardFrames';
 import { previewEditorialRepair,type RepairPreview } from './editorialRepairPreview';
 import { detectCues } from './keywords';
 import type { Toon3D } from './toon3d';
@@ -549,14 +549,54 @@ export function ExplainerStudio({ onOpenEditor, onOpenVideo, experimental3D = fa
       const frameIssue = replacePending && shouldCheckPendingScene
         ? firstBlockingEditorialIssue(currentReview ?? inspectEditorialFrames({...plan,engine}),plan.scenes.length)
         : undefined;
-      const adjustment = frameIssue?.message ?? revisionNotes.trim();
-      const requestedDirection=replacePending&&adjustment?{...direction,brief:(direction.brief.slice(0,170)+'\nAjuste desta cena: '+adjustment).slice(0,600)}:direction;
-      const res = await fetch('/api/ai/explainer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+sessionData.session.access_token }, body: JSON.stringify({ script: requestText, aspect, engine, mode, commercial: commercialRequest, direction:requestedDirection, continuity:work?batchContinuity(work):undefined, gallery: mode==='gallery'?[...gallery, ...vaultFor(text)]:[] }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Falha ao criar.');
-      let directedPlan: ExplainerPlan = data.plan;
+      const artworkFirst=commercialRequest?.engine==='2d'&&commercialRequest.scene===1;
+      const adjustment=frameIssue?.message??revisionNotes.trim();
+      const requestedDirection=(replacePending||artworkFirst)&&adjustment
+        ? {...direction,brief:(direction.brief.slice(0,170)+'\nAjuste desta cena: '+adjustment).slice(0,600)}
+        : direction;
+      const input={script:requestText,aspect,engine,mode,commercial:commercialRequest,direction:requestedDirection,
+        continuity:work?batchContinuity(work):undefined};
+      const submit=async(payload: Record<string,unknown>)=>{
+        const response=await fetch('/api/ai/explainer-plan',{
+          method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionData.session.access_token},
+          body:JSON.stringify({...input,...payload}),
+        });
+        return {response,data:await response.json()};
+      };
+      let artwork=artworkFirst?work?.artwork:undefined;
+      let directedPlan: ExplainerPlan;
       let reviewNote: string | undefined;
-      if(commercialRequest?.engine==='2d'&&commercialRequest.scene===1&&!replacePending&&directedPlan.scenes[0]?.shots){
+      if(!artwork){
+        if(artworkFirst)setNote('Criando as ilustrações…');
+        const {response,data}=await submit({artworkFirst,gallery:mode==='gallery'?[...gallery,...vaultFor(text)]:[]});
+        if(!response.ok)throw Error(data.error||'Falha ao criar.');
+        if(artworkFirst&&typeof data.artworkSeal==='string'&&work){
+          artwork={plan:data.plan,seal:data.artworkSeal};
+          work={...work,artwork};
+          setBatch(work);
+          saveProject({id:projectId,title:artwork.plan.title,script:text,direction,batch:work,plan,updatedAt:Date.now()});
+        }
+        directedPlan=data.plan;
+      }else{
+        directedPlan=artwork.plan;
+      }
+      if(artwork&&work){
+        setNote('Conferindo as ilustrações e planejando os movimentos…');
+        const {response,data}=await submit({action:'animateArtwork',artwork:artwork.plan,artworkSeal:artwork.seal,
+          images:storyboardArtworkFrames(artwork.plan)});
+        if(!response.ok){
+          if(data.code==='artwork_needs_revision'||data.code==='invalid_artwork_seal'){
+            work={...work,artwork:undefined};
+            setBatch(work);
+            setRevisionNotes(typeof data.error==='string'?data.error.slice(0,360):'');
+            saveProject({id:projectId,title:plan.title,script:text,direction,batch:work,plan,updatedAt:Date.now()});
+          }
+          throw Error(data.error||'Falha ao animar a ilustração.');
+        }
+        directedPlan=data.plan;
+        work={...work,artwork:undefined};
+        reviewNote='Ilustrações conferidas e animadas. Revise a cena.';
+      }else if(artworkFirst&&!replacePending&&directedPlan.scenes[0]?.shots){
         setNote('Conferindo as tomadas que saíram na tela…');
         try{
           const reviewResponse=await fetch('/api/ai/explainer-plan',{
