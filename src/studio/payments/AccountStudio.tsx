@@ -14,7 +14,8 @@ import {
   startStudioPix,
   type StudioAccess,
 } from "./checkout.functions";
-import { INVITE_WHATSAPP_URL, redeemStudioTrialCode } from './trialInvites.functions';
+import { redeemStudioTrialCode } from './trialInvites.functions';
+import { INVITE_WHATSAPP_URL } from './trialInvites.shared';
 
 export function AccountStudio({
   StudioApp,
