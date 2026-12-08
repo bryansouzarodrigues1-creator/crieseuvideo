@@ -114,3 +114,126 @@ describe('one-scene production clock',()=>{
   expect((await invalid.json()).code).toBe('invalid_action_clock');
  });
 });
+
+describe('automatic 2D direction through the customer route', () => {
+  const body = { continuity: { sceneMode: 'single' } };
+  const cameraCuts = [
+    { time: 0, x: 0, y: 40, zoom: 1 },
+    { time: 2.3, x: 110, y: 40, zoom: 1.45 },
+  ];
+  const largeAction = {
+    ...scene(script),
+    drawing: [
+      ...scene(script).drawing,
+      { type: 'rect', x: 5, y: 10, w: 120, h: 70, color: '#F6A632',
+        motion: [{ time: 0 }, { time: 3, dx: 105 }] },
+    ],
+    cameraCuts,
+  };
+
+  it('rejects a static subject with small animated particles before the first scene commits', async () => {
+    const circles = [0, 1, 2].map((i) => ({
+      type: 'circle', x: i * 20, y: 30, r: 12, color: '#99EEFF',
+      motion: [{ time: 0 }, { time: 3, dy: 120, opacity: 0.3 }],
+    }));
+    const director = vi.fn(async () => answer({ scenes: [{ ...scene(script), cameraCuts, drawing: [...scene(script).drawing, ...circles] }] }));
+    const res = await directEditorialPlan(body, script, '9:16', false, director);
+    expect(res.status).toBe(502);
+    expect((await res.json()).code).toBe('weak_scene_action');
+    expect(director).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the centre of the drawn pieces if an ordinary motion group omits its pivot', async () => {
+    const groupedAction = {
+      ...largeAction,
+      groups: [{ id: 'object', motion: [{ time: 0, opacity: 0 }, { time: 2.8, opacity: 1 }] }],
+      drawing: [
+        ...scene(script).drawing,
+        { type: 'rect', x: 40, y: 60, w: 110, h: 75, color: '#F6A632', group: 'object' },
+        { type: 'circle', x: 95, y: 35, r: 20, color: '#FBE1C0', group: 'object' },
+      ],
+    };
+    const res = await directEditorialPlan(body, script, '9:16', false, async () => answer({ scenes: [groupedAction] }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).plan.scenes[0].groups[0]).toMatchObject({ id: 'object', x: 50, y: 56.25 });
+  });
+
+  it('requires distinct camera cuts and preserves literal narration with the moving subject', async () => {
+    const invalid = { ...largeAction, cameraCuts: [cameraCuts[0], { ...cameraCuts[0], time: 2.3 }] };
+    const rejected = await directEditorialPlan(body, script, '9:16', false, async () => answer({ scenes: [invalid] }));
+    expect((await rejected.json()).code).toBe('invalid_camera_cuts');
+    const director = vi.fn(async (_prompt: string) => answer({ scenes: [largeAction] }));
+    const res = await directEditorialPlan(body, script, '9:16', false, director);
+    expect(res.status).toBe(200);
+    expect((await res.json()).plan.scenes[0]).toMatchObject({ text: script, actionDuration: 4, cameraCuts });
+    expect(director.mock.calls[0][0]).toContain('cortes secos');
+    expect(director).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('customer storyboard', () => {
+  const body = {continuity:{sceneMode:'storyboard'}};
+  const speech = 'A ponte abriu para o barco passar. Depois fechou.';
+  const firstShot = {
+    ...scene('A ponte abriu para o barco passar.'),
+    drawing: [
+      {type:'path',path:[['M',-120,90],['L',140,90],['Q',100,140,0,155],['L',-95,145],['Z']],
+        color:'#4A779C',motion:[{time:0},{time:3,dx:132}]},
+      {type:'rect',x:0,y:185,w:560,h:75,color:'#68B4D2'},
+    ],
+  };
+  const lastShot = {
+    ...scene('Depois fechou.'),
+    drawing: [
+      {type:'rect',x:0,y:90,w:210,h:120,color:'#FBE1C0'},
+      {type:'rect',x:-120,y:15,w:110,h:190,color:'#B07042',motion:[{time:0},{time:2.8,rotation:65}]},
+    ],
+  };
+
+  it('keeps one billing and narration block with distinct fixed compositions', async () => {
+    const result = await directEditorialPlan(body,speech,'9:16',false,async()=>answer({scenes:[firstShot,lastShot]}));
+    expect(result.status).toBe(200);
+    const {plan} = await result.json();
+    const {storyboardSpans,storyboardShotAt} = await import('@/studio/explainer/editorialStoryboard');
+    expect(plan.scenes).toHaveLength(1);
+    expect(plan.scenes[0].text).toBe(speech);
+    expect(plan.scenes[0].shots).toMatchObject([
+      {stage:'immersive',text:firstShot.text,drawing:[{type:'path'},{type:'rect'}]},
+      {stage:'immersive',text:lastShot.text},
+    ]);
+    const narrated = {...plan.scenes[0],voice:{duration:5,start:0,end:5,continuousTrack:true}};
+    const spans = storyboardSpans(narrated);
+    expect(spans[1].end).toBe(5);
+    expect(spans[1].start).toBeGreaterThan(0);
+    expect(storyboardShotAt(narrated,spans[1].start,5)?.shot.text).toBe(lastShot.text);
+  });
+
+  it('keeps an individually moving piece in a named group with no group trajectory', async () => {
+    const grouped = {
+      ...firstShot,
+      groups: [{id:'boat'}],
+      drawing: [{...firstShot.drawing[0], group:'boat'}, firstShot.drawing[1]],
+    };
+    const res = await directEditorialPlan(body,speech,'9:16',false,async()=>answer({scenes:[grouped,lastShot]}));
+    expect(res.status).toBe(200);
+    const {plan} = await res.json();
+    const shot = plan.scenes[0].shots[0];
+    expect(shot.groups[0].motion).toMatchObject([{time:0,dx:0,dy:0,scale:1,opacity:1}]);
+    expect(shot.drawing[0].motion[1].dx).toBe(132);
+  });
+
+  it('refuses copied art and validates the literal script in a visual replacement', async () => {
+    const repeat = await directEditorialPlan(body,speech,'9:16',false,async()=>answer({
+      scenes:[firstShot,{...firstShot,text:lastShot.text}],
+    }));
+    expect((await repeat.json()).code).toBe('repeated_storyboard_art');
+    const {reviewStoryboardDraft} = await import('./editorialStoryboardReview');
+    const inspector=vi.fn(async()=>answer({
+      assessment:'revise',summary:'Mostra o barco avançando antes do fechamento.',scenes:[firstShot,lastShot],
+    }));
+    const reviewed = await reviewStoryboardDraft({...body,images:['/9j/AAAA','/9j/BBBB']},speech,'9:16',inspector);
+    expect(reviewed.status).toBe(200);
+    expect((await reviewed.json()).review.changed).toBe(true);
+    expect(inspector).toHaveBeenCalledTimes(1);
+  });
+});

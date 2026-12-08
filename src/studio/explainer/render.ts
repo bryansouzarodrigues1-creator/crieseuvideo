@@ -1,7 +1,7 @@
 import {drawEditorialActor} from './editorialActor';
 import {paintTexture} from './editorialTextures';
 import {materialFill,drawContactShadow} from './editorialMaterials';
-import {fixedEditorialPose,immersiveStagePose} from './editorialFraming';
+import {editorialCutPose,fixedEditorialPose,immersiveStagePose} from './editorialFraming';
 import {groupPose,groupPoint,type EditorialGroup} from './editorialGroups';
 import {drawEditorialBackdrop} from './editorialBackdrop';
 import {editorialCameraPose,EDITORIAL_CAMERA_MAX_SCALE,EDITORIAL_CAMERA_MAX_SHIFT} from './editorialCamera';
@@ -10,7 +10,8 @@ import {sampleShapeMotion} from './shapeMotion';
 import { ExplainerPlan, ExplainerScene, sceneAt, wordAt, words, sceneActionTime, Mood, MOODS } from './plan';
 import type { Shape } from './drawing';
 import { drawSetting } from './settings';
-import { laidOut, foregroundExtent } from './layout';
+import { laidOut, foregroundExtent, shapeBox } from './layout';
+import { storyboardShotAt } from './editorialStoryboard';
 import { frameZones, fitScale, centerIn, padRect, scaleRect, MAX_CAPTION_LINES, type FrameZones, type Rect } from './safeZone';
 
 const PAL: Record<string, [string, string]> = {
@@ -421,6 +422,23 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
       case 'circle': c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); surface({x:-r,y:-r,w:2*r,h:2*r}); break;
       case 'ellipse': c.beginPath(); c.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); surface({x:-w/2,y:-h/2,w,h}); break;
       case 'rect': rr(c, -w / 2, -h / 2, w, h, Math.min(w, h) * 0.08); surface({x:-w/2,y:-h/2,w,h}); break;
+      case 'path': {
+        c.beginPath();
+        const x = (v: number) => (v - sh.x) * u;
+        const y = (v: number) => (v - sh.y) * u;
+        for (const command of sh.path ?? []) {
+          switch (command[0]) {
+            case 'M': c.moveTo(x(command[1]), y(command[2])); break;
+            case 'L': c.lineTo(x(command[1]), y(command[2])); break;
+            case 'Q': c.quadraticCurveTo(x(command[1]), y(command[2]), x(command[3]), y(command[4])); break;
+            case 'C': c.bezierCurveTo(x(command[1]), y(command[2]), x(command[3]), y(command[4]), x(command[5]), y(command[6])); break;
+            case 'Z': c.closePath(); break;
+          }
+        }
+        const box = shapeBox(sh);
+        surface({x:x(box.x0),y:y(box.y0),w:(box.x1-box.x0)*u,h:(box.y1-box.y0)*u});
+        break;
+      }
       case 'poly': case 'line': {
         const pts = sh.points || []; c.beginPath();
         pts.forEach(([px, py], k) => { const X = (px - sh.x) * u, Y = (py - sh.y) * u; k ? c.lineTo(X, Y) : c.moveTo(X, Y); });
@@ -472,7 +490,7 @@ function customDrawing(c: CanvasRenderingContext2D, u: number, local: number, t:
   });
 }
 
-export type EditorialRenderPass='full'|'art'|'background';
+export type EditorialRenderPass='full'|'art'|'background'|'action';
 export function drawExplainerFrame(c: CanvasRenderingContext2D, plan: ExplainerPlan, t: number, pass:EditorialRenderPass='full') {
   const w = c.canvas.width, h = c.canvas.height, u = Math.min(w, h) / 1080;
   const at = sceneAt(plan, t);
@@ -489,7 +507,17 @@ export function drawExplainerFrame(c: CanvasRenderingContext2D, plan: ExplainerP
     c.fillStyle=(PAL[at?.scene.palette??'purple']??PAL.purple)[1]; c.fillRect(0,0,w,h);
     if (!at) { sunburst(c, w, h, PAL.purple, t); return; }
     const { scene, local, index, duration } = at;
-    // Keep the editorial frame stable, especially at cuts and on export.
+    const shot = plan.engine === '2d' && storyboardShotAt(scene, local, duration);
+    if (shot) {
+      drawSceneFrame(c, shot.shot, local-shot.start, index, shot.end-shot.start, w, h, u, t,
+        false, pass==='full' ? 'art' : pass, true);
+      if (pass === 'full') {
+        const zones = frameZones(w, h, false);
+        drawCaptionScrim(c, w, h, zones);
+        caption(c, scene, local, zones, u);
+      }
+      return;
+    }
     drawSceneFrame(c, scene, local, index, duration, w, h, u, t, plan.engine==='2.5d',pass);
   } finally { c.restore(); }
 }
@@ -593,7 +621,7 @@ function drawHero(c: CanvasRenderingContext2D, scene: ExplainerScene, local: num
     case 'city_night': break;
     case 'custom': {
       const shapes=sceneShapes(scene);
-      const shot=scene.camera??(depth?'slide_right':'static');
+      const shot=!depth&&scene.cameraCuts?'static':scene.camera??(depth?'slide_right':'static');
       if(!depth){
         const pose=editorialCameraPose(shot,'middle',local,duration,false);
         c.save();c.translate(pose.x*u,pose.y*u);c.scale(pose.scale,pose.scale);
@@ -665,33 +693,38 @@ function drawMotion2DBackdrop(c:CanvasRenderingContext2D,scene:ExplainerScene,w:
  }finally{c.restore();}
 }
 
-function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, index: number, duration: number, w: number, h: number, u: number, t: number, depth=false,pass:EditorialRenderPass='full') {
+function drawCaptionScrim(c: CanvasRenderingContext2D, w: number, h: number, z: FrameZones) {
+  const scrim=c.createLinearGradient(0,z.caption.y0-h*.08,0,h);
+  scrim.addColorStop(0,'rgba(0,0,0,0)');
+  scrim.addColorStop(.6,'rgba(0,0,0,.55)');
+  scrim.addColorStop(1,'rgba(0,0,0,.7)');
+  c.fillStyle=scrim;c.fillRect(0,z.caption.y0-h*.08,w,h-z.caption.y0+h*.08);
+}
+
+function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, local: number, index: number, duration: number, w: number, h: number, u: number, t: number, depth=false,pass:EditorialRenderPass='full',storyboard=false) {
   if(!depth&&scene.motion2d===true&&scene.backdrop)drawMotion2DBackdrop(c,scene,w,h);
   else if(scene.backdrop)drawEditorialBackdrop(c,scene.backdrop,w,h);
   else if (scene.visual === 'city_night') city(c, w, h, u, local); else if (!scene.setting || !drawSetting(c, scene.setting, w, h, t)) sunburst(c, w, h, PAL[scene.palette] || PAL.orange, t);
   if(pass==='background')return;
   const wd = wordAt(scene, local);
   const talk = wd?.speaking ? 0.35 + 0.65 * Math.abs(Math.sin(wd.since * 17 + wd.index)) * (1 - 0.4 * clamp(wd.since / 0.5)) : 0;
-  const portrait = h > w, k = !depth&&scene.motion2d===true?Infinity:portrait ? 1.15 : 0.9;
+  const cuts = depth ? undefined : scene.cameraCuts;
+  const portrait = h > w, k = !depth&&(scene.motion2d===true||cuts)?Infinity:portrait ? 1.15 : 0.9;
   const outerLabel = !!scene.label && !LABEL_IN_PROP.has(scene.visual);
   const z = frameZones(w, h, outerLabel);
-  if(depth&&scene.visual==='custom'&&scene.composition==='authored'&&scene.stage==='immersive'){
+  if((depth||storyboard)&&scene.visual==='custom'&&scene.composition==='authored'&&scene.stage==='immersive'){
     // A single full-frame world for scenery, actors and all linked objects.
     // Do not shrink the world to accommodate distant scenery or motion bounds.
     const pose=immersiveStagePose(w,h);
     c.save();
     c.beginPath();c.rect(0,0,w,h);c.clip();
     c.translate(pose.x,pose.y);
-    drawHero(c,scene,local,t,pose.unit,talk,wd?.since??1,true,duration);
+    drawHero(c,scene,local,t,pose.unit,talk,wd?.since??1,depth,duration);
     c.restore();
-    if(pass==='art')return;
+    if(pass==='art'||pass==='action')return;
     // Subtle gradient scrim, not a rectangular card: readability without
     // breaking the image. Keep captions in the original platform-safe zone.
-    const scrim=c.createLinearGradient(0,z.caption.y0-h*.08,0,h);
-    scrim.addColorStop(0,'rgba(0,0,0,0)');
-    scrim.addColorStop(.6,'rgba(0,0,0,.55)');
-    scrim.addColorStop(1,'rgba(0,0,0,.7)');
-    c.fillStyle=scrim;c.fillRect(0,z.caption.y0-h*.08,w,h-z.caption.y0+h*.08);
+    drawCaptionScrim(c, w, h, z);
     if(outerLabel)badge(c,scene.label!.toUpperCase(),w/2,(z.label.y0+z.label.y1)/2,u,pop(local,.5),0,'#FFFFFF');
     caption(c,scene,local,z,u);
     return;
@@ -703,7 +736,7 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   if(authored){
     // Use the actual selected shot's endpoints instead of budgeting the
     // maximum travel of every possible camera. Static layers still scale.
-    const shot=scene.camera??(depth?'slide_right':'static');
+    const shot=cuts?'static':scene.camera??(depth?'slide_right':'static');
     const layers=depth?(['back','middle','front'] as const):(['middle'] as const);
     const base=ext;
     for(const layer of layers)for(const at of [0,duration]){
@@ -718,8 +751,14 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   }
   // Authored cuts and motion come from the director, not the stock entrance/exit animation.
   const push = authored?1:1 + Math.min(local, 8) * 0.008;
-  const fixed=authored&&scene.framing?fixedEditorialPose(scene.framing,z.hero,u):undefined;
-  const sBase = fixed?.scale??Math.min(k, fitScale(ext, z.hero, Infinity) / (authored?1.015:1.065)), sSteady = sBase * push;
+  const fit = fitScale(ext, z.hero, Infinity) / (authored ? 1.015 : 1.065);
+  // Compare the movement at a single framing the viewer actually sees.
+  // Holding the closest shot still prevents the cuts from inflating motion.
+  const reviewCut=pass==='action'?cuts?.reduce((closest,cut)=>cut.zoom>=closest.zoom?cut:closest):undefined;
+  const fixed=cuts
+    ? editorialCutPose(cuts,reviewCut?.time??sceneActionTime(scene,local,duration).local,z.hero,u,fit)
+    : authored&&scene.framing?fixedEditorialPose(scene.framing,z.hero,u):undefined;
+  const sBase = fixed?.scale??Math.min(k, fit), sSteady = sBase * push;
   const spot = fixed??centerIn(ext, z.hero, sSteady);
   // camera: whip-in from alternating sides, slow push-in, quick exit
   const enter = authored?1:pop(local, 0.05, 0.5), dir = index % 2 ? 1 : -1;
@@ -740,7 +779,7 @@ function drawSceneFrame(c: CanvasRenderingContext2D, scene: ExplainerScene, loca
   });
   c.restore();
   // Review art without captions or badges: text must not mask missing action.
-  if(pass==='art')return;
+  if(pass==='art'||pass==='action')return;
   // label badge: fixed slot above the hero zone
   if (outerLabel)
     badge(c, scene.label!.toUpperCase(), w / 2, (z.label.y0 + z.label.y1) / 2, u, pop(local, 0.5) * (1 - exit), -0.06 + Math.sin(t * 2) * 0.02, scene.visual === 'city_night' ? '#3DDC97' : '#FFFFFF');

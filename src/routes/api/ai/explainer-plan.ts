@@ -1,5 +1,6 @@
 import {directionPrompt} from '@/studio/explainer/editorialDirection';
 import {directEditorialPlan} from '@/studio/server/editorialDirector';
+import {reviewStoryboardDraft} from '@/studio/server/editorialStoryboardReview';
 import { ACTOR_GUIDE, GRIP_GUIDE } from "@/studio/explainer/editorialActor";
 import { TEXTURE_GUIDE } from "@/studio/explainer/editorialTextures";
 import { MATERIAL_GUIDE } from "@/studio/explainer/editorialMaterials";
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
         if(rawBody.length>1000000)return Response.json({error:"Pedido muito grande."},{status:413});
         const body = parseJson(rawBody);
         const reviewing=body?.action==="review";
+        const reviewingStoryboard=body?.action==="reviewStoryboard";
         if(reviewing&&(!isStudioOperator(user.id)||process.env.ENABLE_GEMINI_EDITORIAL_REVIEW!=="true"))return Response.json({error:"Revisão Gemini ainda desativada. A revisão local continua disponível."},{status:403});
         const script = typeof body?.script === "string" ? body.script.trim() : "";
         if(script.length < 4 || script.length > 1500)
@@ -50,6 +52,9 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
         }
         if (paidScene && (paidScene.engine !== body.engine || paidScene.aspect !== body.aspect)) {
           return Response.json({ error: 'Motor ou formato inválido para este projeto.' }, { status: 400 });
+        }
+        if (reviewingStoryboard && (!paidScene || paidScene.engine !== '2d' || paidScene.scene !== 1)) {
+          return Response.json({error:'A revisão automática faz parte da primeira cena Motion 2D do projeto.'},{status:400});
         }
         if (active.has(userId) || active.size >= 3) {
           return Response.json({ error: 'Já há direção em andamento. Tente novamente em instantes.' }, { status: 429 });
@@ -110,22 +115,26 @@ export const Route = createFileRoute("/api/ai/explainer-plan")({
           }
           if (!paidScene) return await directEditorialPlan(body,script,aspect,depth);
           const continuity = {
-            ...body.continuity, sceneMode: 'single', index: paidScene.scene, total: paidScene.scenes.length,
+            ...body.continuity, sceneMode: paidScene.engine==='2d'?'storyboard':'single', index: paidScene.scene, total: paidScene.scenes.length,
           };
           return await runPaidEditorialAttempt(userId, paidScene, 'direction', async () => {
             const startedAt = Date.now();
             let model: string | undefined;
             let usage: Awaited<ReturnType<typeof askGeminiForEditorial>>['usage'];
-            const result = await directEditorialPlan(
-              { ...body, mode: 'creative', continuity }, script, aspect, depth,
-              async (prompt, profile) => {
-                const answer = await askGeminiForEditorial(prompt, profile);
-                ({ model, usage } = answer);
-                return answer;
-              },
-            );
+            const inputs={...body, mode:'creative', continuity};
+            const result = reviewingStoryboard
+              ? await reviewStoryboardDraft(inputs, script, aspect, async (prompt, images) => {
+                  const answer=await askGeminiForEditorialReview(prompt,images,'storyboard');
+                  ({model,usage}=answer);
+                  return answer;
+                })
+              : await directEditorialPlan(inputs, script, aspect, depth, async (prompt, profile) => {
+                  const answer=await askGeminiForEditorial(prompt,profile);
+                  ({model,usage}=answer);
+                  return answer;
+                });
             console.info('editorial_usage', {
-              kind: 'direction', environment: billingEnvironment(), project: paidScene.projectId,
+              kind: reviewingStoryboard?'storyboard_review':'direction', environment: billingEnvironment(), project: paidScene.projectId,
               scene: paidScene.scene, model, status: result.status, elapsedMs: Date.now() - startedAt, ...usage,
             });
             return result;

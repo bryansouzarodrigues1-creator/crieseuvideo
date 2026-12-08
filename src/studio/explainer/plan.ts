@@ -1,5 +1,5 @@
 import type {EditorialDirection,EditorialStyle} from './editorialDirection';
-import {normalizeEditorialFraming,type EditorialFraming} from './editorialFraming';
+import {normalizeEditorialCuts,normalizeEditorialFraming,type EditorialCameraCut,type EditorialFraming} from './editorialFraming';
 import {normalizeGroups,groupIssues,type EditorialGroup} from './editorialGroups';
 import {normalizeBackdrop,type EditorialBackdrop} from './editorialBackdrop';
 import {normalizeEditorialShot,type EditorialShot} from './editorialCamera';
@@ -21,6 +21,9 @@ export interface ExplainerScene {
   label?: string;
   camera?: EditorialShot;
   framing?: EditorialFraming;
+  cameraCuts?: EditorialCameraCut[];
+  /** Distinct compositions inside one spoken and billable scene. */
+  shots?: EditorialStoryboardShot[];
   composition?: 'authored';
   /** Semantic Motion 2D layout: fill the safe hero area; no legacy prop spin. */
   motion2d?: true;
@@ -40,6 +43,7 @@ export interface ExplainerScene {
   /** Measured narration clip: total length plus where speech starts/ends inside it (seconds). */
   voice?: { duration: number; start: number; end: number; continuousTrack?: true };
 }
+export type EditorialStoryboardShot = Omit<ExplainerScene, 'shots' | 'voice'>;
 export interface ExplainerPlan { direction?:EditorialDirection; styleResolved?:Exclude<EditorialStyle,'auto'>; styleSummary?:string; title: string; aspect: '9:16' | '16:9'; scenes: ExplainerScene[]; /** Length of an uploaded narration that drives the whole timeline. */ track?: number; /** Rendering engine chosen for this project. */ engine?: '2d' | '2.5d' | '3d' }
 
 /** Fit scenes to one uploaded narration: each scene gets a share of the track proportional to its spoken weight. */
@@ -165,6 +169,7 @@ export function normalizePlan(raw: any, script: string, aspect: '9:16' | '16:9')
       label: str(s.label, 28),
       camera: normalizeEditorialShot(s.camera),
       framing: normalizeEditorialFraming(s.framing),
+      cameraCuts: s.composition==='authored'&&s.actionDuration===4?normalizeEditorialCuts(s.cameraCuts):undefined,
       composition: s.composition==='authored'?'authored':undefined,
       motion2d: raw?.engine==='2d'&&visual==='custom'&&s.composition==='authored'&&s.motion2d===true?true:undefined,
       stage: visual==='custom'&&s.composition==='authored'&&s.stage==='immersive'?'immersive':undefined,

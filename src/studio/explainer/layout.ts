@@ -4,7 +4,8 @@ import {ACTOR_BOUNDS} from './editorialActor';
  * or off-screen), pushes objects off the characters' faces and draws text/balloons last.
  * Runs at render time so old saved projects and gallery drawings are fixed too.
  */
-import type { Shape } from './drawing';
+import type {Shape} from './drawing';
+import {drawingPathPoints,type DrawingPathCommand} from './drawingPath';
 
 export const SAFE = { left: -420, right: 420, top: -290, bottom: 430 };
 export type Box = { x0: number; y0: number; x1: number; y1: number };
@@ -15,7 +16,7 @@ export function shapeBox(s: Shape): Box {
   switch (s.type) {
     case 'circle': case 'star': { const r = s.r ?? 60; return { x0: s.x - r, x1: s.x + r, y0: s.y - r, y1: s.y + r }; }
     case 'rect': case 'ellipse': { const w = (s.w ?? 120) / 2, h = (s.h ?? 120) / 2; return { x0: s.x - w, x1: s.x + w, y0: s.y - h, y1: s.y + h }; }
-    case 'poly': case 'line': { const p = s.points ?? [[s.x, s.y]]; return { x0: Math.min(...p.map((q) => q[0])), x1: Math.max(...p.map((q) => q[0])), y0: Math.min(...p.map((q) => q[1])), y1: Math.max(...p.map((q) => q[1])) }; }
+    case 'poly': case 'path': case 'line': { const p = s.path ? drawingPathPoints(s.path) : s.points ?? [[s.x, s.y]]; return { x0: Math.min(...p.map((q) => q[0])), x1: Math.max(...p.map((q) => q[0])), y0: Math.min(...p.map((q) => q[1])), y1: Math.max(...p.map((q) => q[1])) }; }
     case 'text': { const hw = (s.text?.length ?? 4) * 19; return at(hw, 36, 36); }
     case 'actor': return at(ACTOR_BOUNDS.right,Math.abs(ACTOR_BOUNDS.top),ACTOR_BOUNDS.bottom);
     case 'person': return at(140, 150, 195);
@@ -50,13 +51,21 @@ export function shapeBox(s: Shape): Box {
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
 const isBackdrop = (s: Shape) => (s.type === 'rect' || s.type === 'ellipse' || s.type === 'poly') && (() => { const b = shapeBox(s); return b.x1 - b.x0 >= 600; })();
 
+function mapShapePath(path: Shape['path'], point: (x: number, y: number) => [number, number]) {
+  return path?.map(([op, ...coords]) => {
+    const result: [typeof op, ...number[]] = [op];
+    for (let i = 0; i < coords.length; i += 2) result.push(...point(coords[i]!, coords[i + 1]!));
+    return result as DrawingPathCommand;
+  });
+}
 function move(s: Shape, dx: number, dy: number): Shape {
-  return { ...s, x: s.x + dx, y: s.y + dy, points: s.points?.map(([x, y]) => [x + dx, y + dy] as [number, number]) };
+  const shift = (x: number, y: number): [number, number] => [x + dx, y + dy];
+  return { ...s, x: s.x + dx, y: s.y + dy, points: s.points?.map(([x, y]) => shift(x, y)), path: mapShapePath(s.path, shift) };
 }
 function scaleAbout(s: Shape, k: number, cx: number, cy: number): Shape {
   const P = (x: number, y: number) => [cx + (x - cx) * k, cy + (y - cy) * k] as [number, number];
   const [x, y] = P(s.x, s.y);
-  return { ...s, x, y, w: s.w && s.w * k, h: s.h && s.h * k, r: s.r && s.r * k, size: s.type === 'line' ? s.size : (s.size ?? 1) * k, points: s.points?.map(([a, b]) => P(a, b)) };
+  return { ...s, x, y, w: s.w && s.w * k, h: s.h && s.h * k, r: s.r && s.r * k, size: s.type === 'line' ? s.size : (s.size ?? 1) * k, points: s.points?.map(([a, b]) => P(a, b)), path: mapShapePath(s.path, P) };
 }
 /** Shift a shape so its box stays inside the safe zone (shrinking it if it is bigger than the zone). */
 function contain(s: Shape): Shape {

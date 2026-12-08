@@ -266,10 +266,13 @@ export async function askGeminiForEditorial(prompt:string,profile:'standard'|'sh
 }
 
 /** Opt-in only; no automatic fallback, no retries, no video upload. */
-export async function askGeminiForEditorialReview(prompt:string,images:readonly string[]){
- if(process.env.ENABLE_GEMINI_EDITORIAL_REVIEW!=='true')throw new Error('Revisão Gemini desativada pelo administrador.');
- if(images.length!==3||images.some(s=>s.length>180000||!/^\/9j\/[A-Za-z0-9+/=]+$/.test(s)))throw new Error('Quadros JPEG inválidos.');
+export async function askGeminiForEditorialReview(prompt:string,images:readonly string[],purpose:'lab'|'storyboard'='lab'){
+ if(purpose==='lab'&&process.env.ENABLE_GEMINI_EDITORIAL_REVIEW!=='true')throw new Error('Revisão Gemini desativada pelo administrador.');
+ if(images.length<(purpose==='lab'?3:1)||images.length>3||images.some(s=>s.length>180000||!/^\/9j\/[A-Za-z0-9+/=]+$/.test(s)))throw new Error('Quadros JPEG inválidos.');
  let problem:ProviderProblem='invalid_response';
- const text=await askGemini(prompt,reason=>{problem=reason;},undefined,editorialGeminiModel(),true,images,120000);
- return {text,problem};
+ let usage:GeminiUsage|undefined;
+ const model=editorialGeminiModel();
+ const text=await askGemini(prompt,reason=>{problem=reason;},undefined,model,true,images,120000,
+   purpose==='storyboard'?EDITORIAL_OUTPUT_TOKENS:8192,u=>{usage=u;});
+ return {text,problem,model,thinkingLevel:'high' as const,usage};
 }
