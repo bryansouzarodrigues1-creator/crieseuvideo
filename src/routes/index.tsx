@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { ArrowRight, BarChart3, Check, Clapperboard, CirclePlay, Layers3, Users, BookOpen } from 'lucide-react';
+import { useState } from 'react';
 import '../catalogo.css';
 
 export const Route = createFileRoute('/')({
@@ -39,22 +40,25 @@ function Requirements({ items }: { items: { label: string; value: string }[] }) 
 
 function MotionDemo() {
   return <div>
-    {motionDemo.src ? <video className="csv-cat-player" src={motionDemo.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsInline preload="metadata" aria-label="Demonstração de Motion Graphics"/> :
-      <div className="csv-cat-player csv-cat-demo-placeholder"><CirclePlay size={48} aria-hidden="true"/><strong>Motion Graphics</strong><span>Demonstração em preparação</span><small>O vídeo será exibido aqui após aprovação.</small></div>}
+    {motionDemo.src ? <video className="csv-cat-player" src={motionDemo.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsInline preload="metadata" aria-label="Demonstração do Método 01"/> :
+      <div className="csv-cat-player csv-cat-demo-placeholder"><CirclePlay size={48} aria-hidden="true"/><strong>Demonstrativo 01</strong><span>Demonstração em preparação</span><small>O vídeo será exibido aqui após aprovação.</small></div>}
     <p className="csv-cat-small">Prévia para conhecer o estilo. Arquivos de criação e instruções completas não são disponibilizados publicamente.</p>
   </div>;
 }
 
 const styles = [
-  { Icon: BarChart3, title: 'Infográficos animados', description: 'Gráficos, comparações e dados em movimento.' },
-  { Icon: Users, title: 'Histórias com personagens', description: 'Personagens, ações e cenários para contar histórias, inclusive de fazenda.' },
-  { Icon: Layers3, title: 'Cenários 2.5D', description: 'Camadas, profundidade e movimentos de câmera.' },
+  { Icon: BarChart3, title: 'Demonstrativo 02 — Dados em movimento', description: 'Gráficos, comparações e dados em movimento.' },
+  { Icon: Users, title: 'Demonstrativo 03 — Histórias de fazenda', description: 'Personagens, ações e cenários para contar histórias, inclusive de fazenda.' },
+  { Icon: Layers3, title: 'Demonstrativo 04 — Mundos em camadas', description: 'Camadas, profundidade e movimentos de câmera.' },
 ];
 
 function Brand() {
   return <a href="/" className="csv-cat-brand"><Clapperboard size={25} aria-hidden="true"/> <span>crieseu<b>video.</b></span></a>;
 }
+type Device = 'mobile' | 'desktop' | '';
 function Catalog() {
+  const [device, setDevice] = useState<Device>('');
+  const selectedRequirements = requirements.map(item => item.label === 'O que preparar' ? {...item, value: device === 'mobile' ? 'Celular, navegador, roteiro e gravador de tela; fluxo em testes' : device === 'desktop' ? 'Computador, navegador, roteiro e ferramenta de exportação; fluxo em testes' : 'Tema ou roteiro; áudio opcional; navegador'} : item);
   return <div className="csv-cat">
     <header className="csv-cat-header"><div className="csv-cat-wrap"><Brand/><nav className="csv-cat-nav" aria-label="Navegação"><a href="#estilos">Estilos</a><a href="#como-usar">Como usar</a></nav></div></header>
     <main className="csv-cat-wrap">
@@ -66,11 +70,22 @@ function Catalog() {
       </section>
       <section id="estilos" className="csv-cat-section">
         <p className="csv-cat-kicker">CATÁLOGO</p><h2>Veja antes de criar.</h2><p className="csv-cat-sub">Compare os requisitos, o custo das ferramentas e o tempo de produção antes de escolher um estilo.</p>
+        <fieldset className="csv-cat-device">
+          <legend>Onde você pretende criar seus vídeos?</legend>
+          <p className="csv-cat-sub">Escolha seu dispositivo para ver as orientações correspondentes. Você pode mudar a escolha a qualquer momento.</p>
+          <div className="csv-cat-device-options">
+            <label className={device === 'mobile' ? 'selected' : ''}><input type="radio" name="device" value="mobile" checked={device === 'mobile'} onChange={()=>setDevice('mobile')}/> Celular</label>
+            <label className={device === 'desktop' ? 'selected' : ''}><input type="radio" name="device" value="desktop" checked={device === 'desktop'} onChange={()=>setDevice('desktop')}/> Computador</label>
+          </div>
+          {device && <p className="csv-cat-small" aria-live="polite">{device === 'mobile' ? 'Rota celular: prévia vertical responsiva, controles por toque e gravação sem controles na área do vídeo. Em validação.' : 'Rota computador: prévia em proporção fixa, revisão dos quadros e exportação quando disponível. Em validação.'}</p>}
+        </fieldset>
         <article className="csv-cat-feature">
           <MotionDemo/>
-          <div><span className="csv-cat-status">PRIMEIRO MÉTODO · EM VALIDAÇÃO</span><h3>Motion Graphics</h3><p className="csv-cat-sub">Explique ideias com números, textos, formas e transições. Ideal para curiosidades, tutoriais e explicações visuais.</p>
+          <div><span className="csv-cat-status">PRIMEIRO MÉTODO · EM VALIDAÇÃO</span><h3>Demonstrativo 01 — Ideias em movimento</h3><p className="csv-cat-sub">Explique ideias com números, textos, formas e transições. Ideal para curiosidades, tutoriais e explicações visuais.</p>
           <ul className="csv-cat-list"><li><Check size={18}/> Arquivo de instruções para IA</li><li><Check size={18}/> Exemplo de pedido pronto para adaptar</li><li><Check size={18}/> Animação HTML editável de referência</li></ul>
-          <h4 className="csv-cat-req-title">O que você vai precisar</h4><Requirements items={requirements}/>
+          <Requirements items={[{label:'IA recomendada',value:'Modo IA do Google · em teste'},{label:'Custo adicional',value:'Fluxo gratuito em validação'},{label:'Tempo médio',value:'Em medição'}]}/>
+          <details className="csv-cat-details"><summary>O que você vai precisar</summary><Requirements items={selectedRequirements}/></details>
+          <details className="csv-cat-details"><summary>Limites e possíveis problemas</summary><p className="csv-cat-sub">Cotas de uso variáveis, sobreposição de elementos em telas pequenas, diferenças entre gerações, sincronização de áudio e exportação externa de vídeo. O processo está em testes.</p></details>
           <p className="csv-cat-small">Requisitos preliminares. Ainda estamos testando a compatibilidade com cada IA e seus planos. O método completo será disponibilizado após validação.</p></div>
         </article>
         <div className="csv-cat-grid">{styles.map(({Icon,title,description})=><article className="csv-cat-tile" key={title}><div className="csv-cat-art" aria-hidden="true"><Icon size={50} strokeWidth={1.4}/></div><span className="csv-cat-status muted">EM DESENVOLVIMENTO</span><h3>{title}</h3><p className="csv-cat-sub">{description}</p><Requirements items={pendingRequirements}/></article>)}</div>
@@ -84,7 +99,7 @@ function Catalog() {
         <details className="csv-cat-details"><summary>Preciso pagar por uma IA?</summary><p className="csv-cat-sub">Depende do estilo e da ferramenta. Vamos indicar os planos testados e os custos adicionais de cada método. Acesso gratuito à demonstração não significa que todas as etapas de produção sejam gratuitas.</p></details>
         <details className="csv-cat-details"><summary>O site gera vídeos automaticamente?</summary><p className="csv-cat-sub">Nesta edição, não. O foco é o catálogo de exemplos e instruções. A integração automática e o motor próprio ficam para uma etapa futura.</p></details>
       </section>
-      <section className="csv-cat-section"><BookOpen size={24} aria-hidden="true"/><h2>Experimente com sua própria ideia.</h2><p className="csv-cat-sub">Conheça os exemplos e confira os requisitos de cada estilo. Os métodos completos serão disponibilizados após preparação e validação.</p><div className="csv-cat-actions"><a className="csv-cat-action" href="#estilos">Começar pelo Motion Graphics <ArrowRight size={18}/></a></div></section>
+      <section className="csv-cat-section"><BookOpen size={24} aria-hidden="true"/><h2>Experimente com sua própria ideia.</h2><p className="csv-cat-sub">Conheça os exemplos e confira os requisitos de cada estilo. Os métodos completos serão disponibilizados após preparação e validação.</p><div className="csv-cat-actions"><a className="csv-cat-action" href="#estilos">Conhecer o Demonstrativo 01 <ArrowRight size={18}/></a></div></section>
     </main>
     <footer className="csv-cat-footer"><div className="csv-cat-wrap"><Brand/><span>CrieSeuVideo © 2026 · Sem promessa de ganhos financeiros.</span></div></footer>
   </div>;
