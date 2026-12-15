@@ -39,10 +39,14 @@ function Requirements({ items }: { items: { label: string; value: string }[] }) 
 }
 
 function MotionDemo() {
+  const [playing, setPlaying] = useState(false);
   return <div>
-    {motionDemo.src ? <video className="csv-cat-player" src={motionDemo.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsInline preload="metadata" aria-label="Demonstração do Método 01"/> :
-      <div className="csv-cat-player csv-cat-demo-placeholder"><CirclePlay size={48} aria-hidden="true"/><strong>Demonstrativo 01</strong><span>Demonstração em preparação</span><small>O vídeo será exibido aqui após aprovação.</small></div>}
-    <p className="csv-cat-small">Prévia para conhecer o estilo. Arquivos de criação e instruções completas não são disponibilizados publicamente.</p>
+    {motionDemo.src ? (playing ? <div>
+      <video className="csv-cat-player" src={motionDemo.src} controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsInline preload="none" aria-label="Demonstração do Método 01"/>
+      <button type="button" className="csv-cat-action csv-cat-secondary" onClick={()=>setPlaying(false)}>Fechar vídeo</button>
+    </div> : <button type="button" className="csv-cat-player csv-cat-demo-placeholder" onClick={()=>setPlaying(true)} aria-label="Abrir demonstração opcional do Método 01"><CirclePlay size={48} aria-hidden="true"/><strong>Demonstrativo 01</strong><span>Assistir ao exemplo · 37 s</span><small>Reprodução opcional</small></button>) :
+      <div className="csv-cat-player csv-cat-demo-placeholder"><CirclePlay size={48} aria-hidden="true"/><strong>Demonstrativo 01</strong><span>Vídeo em revisão</span><small>Você já pode consultar as informações do método.</small></div>}
+    <p className="csv-cat-small">Assistir é opcional. Consulte os detalhes do método sem reproduzir o vídeo.</p>
   </div>;
 }
 
@@ -65,34 +69,34 @@ function Catalog() {
       <section className="csv-cat-hero">
         <p className="csv-cat-kicker">BIBLIOTECA DE ANIMAÇÕES · PRIMEIRA EDIÇÃO</p>
         <h1>Qual vídeo você quer <span>criar hoje?</span></h1>
-        <p className="csv-cat-lead">Conheça estilos de animação, veja os exemplos e descubra o que você precisa para criar vídeos com IA.</p>
+        <p className="csv-cat-lead">Escolha o estilo que combina com você. Assista aos exemplos se quiser e confira o que precisa para criar seus vídeos.</p>
         <div className="csv-cat-actions"><a href="#estilos" className="csv-cat-action">Explorar estilos <ArrowRight size={18}/></a><a href="#como-usar" className="csv-cat-action csv-cat-secondary">Entenda o método</a></div>
       </section>
       <section id="estilos" className="csv-cat-section">
-        <p className="csv-cat-kicker">CATÁLOGO</p><h2>Veja antes de criar.</h2><p className="csv-cat-sub">Compare os requisitos, o custo das ferramentas e o tempo de produção antes de escolher um estilo.</p>
-        <fieldset className="csv-cat-device">
-          <legend>Onde você pretende criar seus vídeos?</legend>
+        <p className="csv-cat-kicker">CATÁLOGO</p><h2>Escolha seu estilo.</h2><p className="csv-cat-sub">Compare os requisitos, o custo das ferramentas e o tempo de produção antes de escolher um estilo.</p>
+
+        <article className="csv-cat-feature">
+          <MotionDemo/>
+          <div><span className="csv-cat-status">PRIMEIRO MÉTODO · EM VALIDAÇÃO</span><h3>Demonstrativo 01 — Ideias em movimento</h3><p className="csv-cat-sub">Explique ideias com números, textos, formas e transições. Ideal para curiosidades, tutoriais e explicações visuais.</p>
+          <details className="csv-cat-details"><summary>O que vou receber?</summary><ul className="csv-cat-list"><li><Check size={18}/> Arquivo de instruções para IA</li><li><Check size={18}/> Exemplo de pedido pronto para adaptar</li><li><Check size={18}/> Animação HTML editável de referência</li></ul></details>
+          <Requirements items={[{label:'Onde posso criar?',value:'Celular em teste · computador a validar'},{label:'Preciso pagar uma IA?',value:'Animação gratuita no teste relatado; fluxo completo em validação'},{label:'Quanto tempo leva?',value:'Em medição'},{label:'É difícil?',value:'Iniciante · estimativa inicial'}]}/>
+          <details className="csv-cat-details"><summary>O que vou precisar?</summary><Requirements items={selectedRequirements}/>        <fieldset className="csv-cat-device">
+          <legend>Você vai usar celular ou computador?</legend>
           <p className="csv-cat-sub">Escolha seu dispositivo para ver as orientações correspondentes. Você pode mudar a escolha a qualquer momento.</p>
           <div className="csv-cat-device-options">
             <label className={device === 'mobile' ? 'selected' : ''}><input type="radio" name="device" value="mobile" checked={device === 'mobile'} onChange={()=>setDevice('mobile')}/> Celular</label>
             <label className={device === 'desktop' ? 'selected' : ''}><input type="radio" name="device" value="desktop" checked={device === 'desktop'} onChange={()=>setDevice('desktop')}/> Computador</label>
           </div>
-          {device && <p className="csv-cat-small" aria-live="polite">{device === 'mobile' ? 'Rota celular: prévia vertical responsiva, controles por toque e gravação sem controles na área do vídeo. Em validação.' : 'Rota computador: prévia em proporção fixa, revisão dos quadros e exportação quando disponível. Em validação.'}</p>}
-        </fieldset>
-        <article className="csv-cat-feature">
-          <MotionDemo/>
-          <div><span className="csv-cat-status">PRIMEIRO MÉTODO · EM VALIDAÇÃO</span><h3>Demonstrativo 01 — Ideias em movimento</h3><p className="csv-cat-sub">Explique ideias com números, textos, formas e transições. Ideal para curiosidades, tutoriais e explicações visuais.</p>
-          <ul className="csv-cat-list"><li><Check size={18}/> Arquivo de instruções para IA</li><li><Check size={18}/> Exemplo de pedido pronto para adaptar</li><li><Check size={18}/> Animação HTML editável de referência</li></ul>
-          <Requirements items={[{label:'IA recomendada',value:'Modo IA do Google · em teste'},{label:'Custo adicional',value:'Fluxo gratuito em validação'},{label:'Tempo médio',value:'Em medição'}]}/>
-          <details className="csv-cat-details"><summary>O que você vai precisar</summary><Requirements items={selectedRequirements}/></details>
-          <details className="csv-cat-details"><summary>Limites e possíveis problemas</summary><p className="csv-cat-sub">Cotas de uso variáveis, sobreposição de elementos em telas pequenas, diferenças entre gerações, sincronização de áudio e exportação externa de vídeo. O processo está em testes.</p></details>
+          {device && <p className="csv-cat-small" aria-live="polite">{device === 'mobile' ? 'Celular: navegador e ferramenta de gravação ou exportação. Fluxo em teste.' : 'Computador: navegador e ferramenta de exportação. Fluxo em teste.'}</p>}
+        </fieldset></details>
+          <details className="csv-cat-details"><summary>O que pode dar errado?</summary><p className="csv-cat-sub">Cotas de uso variáveis, sobreposição de elementos em telas pequenas, diferenças entre gerações, sincronização de áudio e exportação externa de vídeo. O processo está em testes.</p></details>
           <p className="csv-cat-small">Requisitos preliminares. Ainda estamos testando a compatibilidade com cada IA e seus planos. O método completo será disponibilizado após validação.</p></div>
         </article>
         <div className="csv-cat-grid">{styles.map(({Icon,title,description})=><article className="csv-cat-tile" key={title}><div className="csv-cat-art" aria-hidden="true"><Icon size={50} strokeWidth={1.4}/></div><span className="csv-cat-status muted">EM DESENVOLVIMENTO</span><h3>{title}</h3><p className="csv-cat-sub">{description}</p><Requirements items={pendingRequirements}/></article>)}</div>
       </section>
       <section id="como-usar" className="csv-cat-section"><p className="csv-cat-kicker">COMO USAR</p><h2>Da sua ideia à animação.</h2>
         <div className="csv-cat-step-grid">
-          <div><span className="csv-cat-step">01 / ESCOLHA</span><h3>Veja o exemplo</h3><p className="csv-cat-sub">Escolha um estilo e veja a demonstração quando estiver disponível.</p></div>
+          <div><span className="csv-cat-step">01 / ESCOLHA</span><h3>Escolha seu estilo</h3><p className="csv-cat-sub">Compare as opções. Assista à demonstração se quiser.</p></div>
           <div><span className="csv-cat-step">02 / PERSONALIZE</span><h3>Envie as instruções</h3><p className="csv-cat-sub">Com acesso ao método completo, envie as instruções a uma IA compatível e informe seu tema, roteiro e áudio, se houver.</p></div>
           <div><span className="csv-cat-step">03 / REVISE</span><h3>Confira e exporte</h3><p className="csv-cat-sub">Revise a animação e a sincronia. Exporte o vídeo quando sua ferramenta oferecer suporte, ou solicite o HTML editável.</p></div>
         </div>
