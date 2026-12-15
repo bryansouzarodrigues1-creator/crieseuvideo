@@ -6,7 +6,7 @@ export const Route = createFileRoute('/')({
   head: () => ({
     meta: [
       { title: 'CrieSeuVideo | Escolha seu estilo de animação' },
-      { name: 'description', content: 'Veja exemplos de animação e experimente instruções para criar vídeos com ferramentas de IA compatíveis.' },
+      { name: 'description', content: 'Conheça demonstrações, requisitos e métodos de criação de vídeos com ferramentas de IA compatíveis.' },
       { property: 'og:title', content: 'CrieSeuVideo — Sua ideia em movimento' },
       { property: 'og:description', content: 'Explore estilos de animação, exemplos e métodos de criação com IA.' },
       { property: 'og:type', content: 'website' },
@@ -21,6 +21,7 @@ const motionDemo: { src: string | null } = { src: null };
 const requirements = [
   { label: 'IA necessária', value: 'IA que gere código ou animações' },
   { label: 'Plano de IA', value: 'Opção gratuita em validação; plano pago não é obrigatório para todos os fluxos' },
+  { label: 'Custo adicional', value: 'A confirmar após testes com ferramentas gratuitas e pagas' },
   { label: 'O que preparar', value: 'Tema ou roteiro; áudio opcional; navegador' },
   { label: 'Tempo de produção', value: 'Em medição — varia com roteiro, revisão e exportação' },
   { label: 'Dificuldade', value: 'Iniciante · estimativa inicial' },
