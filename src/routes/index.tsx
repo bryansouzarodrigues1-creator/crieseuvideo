@@ -7,6 +7,7 @@ import {
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import '../launch-v2.css';
+import { ReferenceGallery } from '@/components/ReferenceGallery';
 
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/Jba8u5eY9heEw9fGj9rnCg?s=cl&p=a&iam=2';
 
@@ -127,7 +128,7 @@ function LaunchV2() {
     <div className="csv2-top-strip">
       <span className="csv2-top-pin">PRÉ-LANÇAMENTO</span>
       <span>Estamos construindo algo novo para quem cria conteúdo.</span>
-      <a href="#lancamento">Conheça a data <ArrowRight size={13}/></a>
+      <a href="#exemplos">Veja os exemplos <ArrowRight size={13}/></a>
     </div>
     <header className="csv2-header">
       <div className="csv2-container csv2-header-inside">
@@ -135,7 +136,7 @@ function LaunchV2() {
         <nav className="csv2-nav" aria-label="Navegação principal">
           <a href="#beneficios">Benefícios</a>
           <a href="#como-funciona">Como funciona</a>
-          <a href="#lancamento">Lançamento</a>
+          <a href="#exemplos">Exemplos</a>
         </nav>
         <a className="csv2-header-login" href="/estudio">
           <LockKeyhole size={15}/>{signedIn?'Abrir meu estúdio':'Entrar / Criar conta'}<ArrowUpRight size={15}/>
@@ -156,7 +157,7 @@ function LaunchV2() {
             </p>
             <div className="csv2-hero-actions">
               <a className="csv2-button csv2-button-red" href="#beneficios">Descubra o que você pode criar <ArrowRight size={18}/></a>
-              <a className="csv2-button csv2-button-ghost" href="#como-funciona"><CirclePlay size={19}/> Veja como funciona</a>
+              <a className="csv2-button csv2-button-ghost" href="#exemplos"><CirclePlay size={19}/> Veja vídeos reais</a>
             </div>
             <div className="csv2-hero-subline">
               <span><Check size={16}/> Editor 2D em evolução</span>
@@ -185,6 +186,8 @@ function LaunchV2() {
             </article>)}
         </div>
       </section>
+
+      <ReferenceGallery/>
 
       <section id="como-funciona" className="csv2-experience">
         <div className="csv2-container csv2-experience-layout">
@@ -218,7 +221,7 @@ function LaunchV2() {
         </div>
         <div className="csv2-status-grid">
           <div className="csv2-status-item"><span className="csv2-status-bullet csv2-status-ready"/><b>Editor 2D</b><p>Roteiro, prévia e exportação já implementados; seguimos aprimorando a qualidade.</p></div>
-          <div className="csv2-status-item"><span className="csv2-status-bullet csv2-status-work"/><b>Animação 3D</b><p>Modos experimentais em desenvolvimento e avaliação visual.</p></div>
+          <div className="csv2-status-item"><span className="csv2-status-bullet csv2-status-work"/><b>Animação 3D</b><p>Referências e modos experimentais em avaliação. Não é oferecida como produto validado.</p></div>
           <div className="csv2-status-item"><span className="csv2-status-bullet csv2-status-work"/><b>Pagamentos e planos</b><p>Em testes. Preços e condições serão apresentados após a homologação.</p></div>
         </div>
       </section>
