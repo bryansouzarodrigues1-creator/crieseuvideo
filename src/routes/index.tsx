@@ -157,7 +157,7 @@ function LaunchV2() {
             </p>
             <div className="csv2-hero-actions">
               <a className="csv2-button csv2-button-red" href="#beneficios">Descubra o que você pode criar <ArrowRight size={18}/></a>
-              <a className="csv2-button csv2-button-ghost" href="#exemplos"><CirclePlay size={19}/> Veja vídeos reais</a>
+              <a className="csv2-button csv2-button-ghost" href="#exemplos"><CirclePlay size={19}/> Conheça os exemplos</a>
             </div>
             <div className="csv2-hero-subline">
               <span><Check size={16}/> Editor 2D em evolução</span>
