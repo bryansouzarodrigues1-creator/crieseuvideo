@@ -54,6 +54,15 @@ try {
   assert.equal(await link.getAttribute('href'),'#beneficios');
   const login=page.getByRole('link',{name:/Entrar \/ Criar conta|Abrir meu estúdio/i}).first();
   assert.equal(await login.getAttribute('href'),'/estudio');
+  const gallery=page.locator('#exemplos');
+  assert.equal(await gallery.locator('.csv2-ref-card').count(),5,'Five method references required');
+  for (const name of ['Outros projetos','Histórico de revisões','Cinco estilos']) {
+    const filter=gallery.getByRole('button',{name,exact:true});
+    await filter.click();
+    assert.equal(await filter.getAttribute('aria-pressed'),'true');
+    assert.equal(await gallery.locator('.csv2-ref-card').count(),5);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+3),'Gallery horizontal overflow');
   await page.screenshot({path:path.join(out,`launch-${width}px.png`),fullPage:true});
   assert.deepEqual(errors,[],'Browser errors on '+width);
   report.push({width,passed:true,benefits:await benefits.count(),horizontalOverflow:false,errors});
