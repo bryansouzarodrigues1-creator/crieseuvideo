@@ -1,0 +1,23 @@
+.csv2-reference{padding-block:clamp(65px,9vw,112px);scroll-margin-top:24px}
+.csv2-ref-filters{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0}
+.csv2-ref-filters button{color:var(--csv2-muted);background:var(--csv2-panel);border:1px solid var(--csv2-border);padding:12px 16px;min-height:44px;border-radius:10px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.csv2-ref-filters button[aria-pressed=true]{color:#fff;background:#762333;border-color:#ed3049}
+.csv2-ref-filters button:focus-visible,.csv2-ref-play:focus-visible{outline:3px solid #ff929e;outline-offset:3px}
+.csv2-ref-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}
+.csv2-ref-card{min-width:0;background:var(--csv2-panel);border:1px solid var(--csv2-border);border-radius:15px;overflow:hidden}
+.csv2-ref-screen{aspect-ratio:9/16;background:#080708;position:relative;overflow:hidden;display:grid;place-items:center;min-width:0}
+.csv2-ref-screen video,.csv2-ref-play,.csv2-ref-play img{width:100%;height:100%;object-fit:contain;display:block}
+.csv2-ref-play{position:relative;background:#0b090a;border:0;padding:0;cursor:pointer;color:#fff}
+.csv2-ref-play span{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(transparent,#0005)}
+.csv2-ref-play span svg{filter:drop-shadow(0 2px 9px #000)}
+.csv2-ref-placeholder{display:grid;justify-items:center;gap:12px;text-align:center;color:var(--csv2-muted);font-size:12px;padding:16px}
+.csv2-ref-info{padding:15px}
+.csv2-ref-info h3{font-size:17px;font-weight:900;margin:7px 0 9px;line-height:1.2;overflow-wrap:anywhere}
+.csv2-ref-info p:not(.csv2-ref-label),.csv2-ref-end p{color:var(--csv2-muted);font-size:13px;line-height:1.55;margin:0}
+.csv2-ref-label{color:#f5a9b5;text-transform:uppercase;letter-spacing:.08em;font-weight:800;font-size:10px;margin:0}
+.csv2-ref-info small{display:block;color:var(--csv2-muted);margin-top:12px;font-size:11px}
+.csv2-ref-notice{color:var(--csv2-muted);font-size:13px;margin:0 0 16px}
+.csv2-ref-end{display:flex;justify-content:space-between;align-items:center;gap:22px;margin-top:28px;flex-wrap:wrap}
+@media(max-width:1000px){.csv2-ref-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.csv2-ref-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.csv2-ref-info{padding:12px}.csv2-ref-info h3{font-size:15px}.csv2-ref-filters{gap:6px}.csv2-ref-filters button{padding:10px;font-size:12px}}
+@media(max-width:350px){.csv2-ref-grid{grid-template-columns:1fr}}

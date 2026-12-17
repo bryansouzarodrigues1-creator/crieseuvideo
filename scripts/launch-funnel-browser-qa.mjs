@@ -54,14 +54,54 @@ try {
   assert.equal(await link.getAttribute('href'),'#beneficios');
   const login=page.getByRole('link',{name:/Entrar \/ Criar conta|Abrir meu estúdio/i}).first();
   assert.equal(await login.getAttribute('href'),'/estudio');
+  const gallery=page.locator('#exemplos');
+  assert.equal(await gallery.locator('.csv2-ref-card').count(),5,'Five method references required');
+  // An empty manifest is acceptable for development, never evidence that media plays.
+  const manifestResponse=await page.request.get(base+'/referencias/manifest.json');
+  assert.ok(manifestResponse.ok(),'Reference manifest must be served');
+  const manifest=await manifestResponse.json();
+  assert.ok(Array.isArray(manifest.items),'Invalid reference manifest');
+  const expectedIds=['motion-01','camadas-02','dimensao-03','historias-04','imaginacao-05','cabos','pc','999','cidade','luz','rev-02','rev-02-narrado','rev-03','rev-04','rev-04-v2'];
+  const mediaReady=manifest.items.length>0;
+  if(mediaReady){
+    assert.deepEqual(manifest.items.map(item=>item.id).sort(),expectedIds.sort(),'All 15 unique reference videos required');
+    for(const item of manifest.items){
+      assert.ok(Number.isFinite(item.duration)&&item.duration>0&&typeof item.audio==='boolean','Invalid media metadata: '+item.id);
+      if(width===360){
+        for(const [extension,signature] of [['mp4','ftyp'],['jpg','jpeg']]){
+          const response=await page.request.get(base+'/referencias/'+item.id+'.'+extension,{headers:{Range:'bytes=0-63'}});
+          assert.ok(response.ok(),'Missing reference media: '+item.id+'.'+extension);
+          const bytes=await response.body();
+          if(signature==='ftyp')assert.equal(bytes.toString('ascii',4,8),'ftyp','Invalid MP4: '+item.id);
+          else assert.equal(bytes.subarray(0,2).toString('hex'),'ffd8','Invalid JPEG: '+item.id);
+        }
+      }
+    }
+    await gallery.getByRole('button',{name:'Reproduzir Ideias em Movimento',exact:true}).click();
+    const video=gallery.locator('video');
+    await video.waitFor();
+    await page.waitForFunction(()=>{const v=document.querySelector('#exemplos video');return v && v.readyState>=1 && Number.isFinite(v.duration);},undefined,{timeout:20000});
+    assert.ok(Math.abs(await video.evaluate(v=>v.duration)-manifest.items.find(item=>item.id==='motion-01').duration)<1,'Motion video duration mismatch');
+    await video.evaluate(v=>v.pause());
+  }else{
+    await gallery.getByText('O catálogo está disponível. Os arquivos de vídeo ainda não foram publicados neste ambiente.').waitFor();
+    assert.equal(await gallery.locator('video').count(),0,'No fake playback without media');
+  }
+  for (const name of ['Outros projetos','Histórico de revisões','Cinco estilos']) {
+    const filter=gallery.getByRole('button',{name,exact:true});
+    await filter.click();
+    assert.equal(await filter.getAttribute('aria-pressed'),'true');
+    assert.equal(await gallery.locator('.csv2-ref-card').count(),5);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+3),'Gallery horizontal overflow');
   await page.screenshot({path:path.join(out,`launch-${width}px.png`),fullPage:true});
   assert.deepEqual(errors,[],'Browser errors on '+width);
-  report.push({width,passed:true,benefits:await benefits.count(),horizontalOverflow:false,errors});
+  report.push({width,passed:true,benefits:await benefits.count(),horizontalOverflow:false,mediaReady,errors});
   await page.close();
  }
  await writeFile(path.join(out,'launch-report.json'),JSON.stringify({
   passed:true,layoutWidths:[360,390,768,1440],report,
-  note:'Validates visual layout and links; paid checkout, live OAuth and video-generation quality not tested.'
+  note:'Validates visual layout, links and media availability. An empty manifest is not a media release approval; paid checkout, live OAuth and video-generation quality not tested.'
  },null,2));
  console.log('PASS: red conversion landing responsive at 360/390/768/1440; four benefits; group after product; no misleading claims');
 } finally { await browser.close(); }

@@ -1,0 +1,27 @@
+name: Assemble reviewed reference media
+on:
+  push:
+    branches: [site-v06-galeria-referencias]
+    paths:
+      - 'public/referencias/CrieSeuVideo_Midia_Upload_Web.zip.part001'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: csv-reference-media
+  cancel-in-progress: false
+jobs:
+  assemble:
+    if: github.ref == 'refs/heads/site-v06-galeria-referencias'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack reviewed archive
+        run: python3 scripts/assemble-reference-media.py
+      - name: Commit only reference media
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/referencias/
+          git commit -m "Install verified reference media for V0.6"
+          git push origin HEAD:refs/heads/site-v06-galeria-referencias
