@@ -1,3 +1,126 @@
 {
-  "items": []
+  "items": [
+    {
+      "id": "motion-01",
+      "duration": 37.066667,
+      "audio": false,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_01.mp4"
+    },
+    {
+      "id": "camadas-02",
+      "duration": 42.48,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_02_V2.mp4"
+    },
+    {
+      "id": "dimensao-03",
+      "duration": 36.133333,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_03_V2.mp4"
+    },
+    {
+      "id": "historias-04",
+      "duration": 42.8,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_04_V3.mp4"
+    },
+    {
+      "id": "imaginacao-05",
+      "duration": 39.12,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_05.mp4"
+    },
+    {
+      "id": "cabos",
+      "duration": 37.3,
+      "audio": true,
+      "width": 540,
+      "height": 960,
+      "source": "cabos_submarinos_completo.mp4"
+    },
+    {
+      "id": "pc",
+      "duration": 40.583333,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "otimize_pc_cinema_v2.mp4"
+    },
+    {
+      "id": "999",
+      "duration": 44.833333,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "Poder_dos_999_Final_Narrado.mp4"
+    },
+    {
+      "id": "cidade",
+      "duration": 66.005,
+      "audio": true,
+      "width": 540,
+      "height": 960,
+      "source": "A_Cidade_dos_Tres_Pulos.mp4",
+      "web_transcode": true
+    },
+    {
+      "id": "luz",
+      "duration": 72.0,
+      "audio": true,
+      "width": 540,
+      "height": 960,
+      "source": "A_Ultima_Luz_da_Rua.mp4",
+      "web_transcode": true
+    },
+    {
+      "id": "rev-02",
+      "duration": 12.0,
+      "audio": false,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_02.mp4"
+    },
+    {
+      "id": "rev-02-narrado",
+      "duration": 42.48,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_02_Narrado.mp4"
+    },
+    {
+      "id": "rev-03",
+      "duration": 44.544,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_03.mp4"
+    },
+    {
+      "id": "rev-04",
+      "duration": 42.8,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_04.mp4"
+    },
+    {
+      "id": "rev-04-v2",
+      "duration": 42.8,
+      "audio": true,
+      "width": 720,
+      "height": 1280,
+      "source": "CrieSeuVideo_Demonstrativo_04_V2.mp4"
+    }
+  ]
 }
