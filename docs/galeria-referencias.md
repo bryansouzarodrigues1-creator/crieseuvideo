@@ -2,9 +2,9 @@
 
 A página inicial agora inclui um catálogo com 15 produções, dividido em cinco métodos, cinco projetos e cinco revisões. O componente carrega `/referencias/manifest.json` e só habilita a reprodução de entradas presentes no manifesto. Sem o manifesto, apresenta um aviso explícito; erros de mídia também são informados.
 
-## Publicar arquivos
+## Arquivos instalados na branch
 
-Extraia o pacote CrieSeuVideo_Midia_Site.zip na raiz desta branch. A pasta public/referencias deve conter 15 MP4s, 15 JPGs e manifest.json. Revise a autorização de publicação dos exemplos antes de integrar a branch pública. O vídeo exato produzido no Modo IA ainda requer identificação; não se atribui essa origem a outro vídeo.
+Em 17/12/2026, a rotina de montagem verificou o pacote em cinco partes e instalou 15 MP4s, 15 JPGs e manifest.json em public/referencias (commit 5b254d3b7bd4b2c681f5512fc798ae8c32cfabb1). A presença e integridade do pacote não substituem os testes de reprodução no navegador. Não é necessário reenviar o ZIP. Revise a autorização de publicação dos exemplos antes de integrar a branch pública. O vídeo exato produzido no Modo IA ainda requer identificação; não se atribui essa origem a outro vídeo.
 
 ## Validação antes de integrar
 
