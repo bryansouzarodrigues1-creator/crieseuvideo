@@ -12,6 +12,13 @@ jobs:
     if: github.ref == 'refs/heads/galeria-volume-pc-v1'
     steps:
       - uses: actions/checkout@v4
+      - name: Install FFmpeg from the runner package repository if needed
+        shell: bash
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - name: Validate source, normalize only audio, verify and preserve video
         shell: bash
         run: |
