@@ -233,6 +233,8 @@ export class SceneProgram3D {
     this.states = this.score.sample(this.time); this.maxContactError = 0; this.maxIKError = 0; this.contactProblems = [];
     for (const [id, object] of this.nodes) {
       const state = this.states.get(id)!; object.position.set(...state.position); object.rotation.set(...state.rotation); object.scale.set(...state.scale);
+      // A hidden node is scaled to ~0.01. Its ink hull has a fixed on-screen thickness, so it would still draw a dot: not drawn at all.
+      object.visible = state.scale.some((v) => Math.abs(v) > .012);
       this.actors.get(id)?.reset(state.pose, this.time);
     }
     for (const { mesh, params } of this.waters.values()) {
